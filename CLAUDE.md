@@ -31,6 +31,23 @@ EJECUCIÓN vigila stops/objetivos vela a vela → RIESGO (filtro BTC, pérdida d
 evaluador cierra propuestas viejas → SCOUT → CHARTS → RIESGO prefiltro (sin IA) → NEWS, SENTIMIENTO,
 ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 debates/ciclo y 8/día con IA.
 
+## Decisiones de diseño (revisión de trader, 09/11/2026, antes de ver resultados)
+- **Modo observación**: si RIESGO no deja comprar (BTC bajista, pérdida diaria, 4 posiciones), la mesa
+  debate igual y guarda la propuesta con `observacion=true`, sin operar. Así se mide a los agentes cada día.
+- **Stop mínimo 1,2 %**: con 0,3 % de costes ida y vuelta, un stop más cerrado lo devoran las comisiones.
+- **Beneficio/riesgo NETO de costes** (CHARTS calcula `rr` neto; `rr_bruto` aparte). Objetivo por defecto = 2R neto.
+- Tamaño: arriesga el 1 % del capital hasta el stop, con tope del 25 % del capital por moneda.
+- La IA reintenta ante saturación (429/5xx) y cae al modelo de reserva `grok-4.20-0309-non-reasoning`;
+  si aun así falla, el agente decide por reglas y lo dice en el chat.
+
+## Límites conocidos
+- GitHub Actions en repo privado: ~2.000 min/mes gratis; este bot gasta ~3.000/mes. Vale para la semana de
+  prueba; para seguir más tiempo: repo público, o mover el reloj a otro sitio (Supabase cron / servidor propio).
+- Las ejecuciones programadas de GitHub pueden retrasarse varios minutos. En simulación no importa
+  (EJECUCIÓN revisa vela a vela lo que pasó), pero con dinero real los stops deben ser órdenes en el exchange.
+- Para dinero real, GitHub Actions no sirve: sus servidores están en EE. UU. y Binance.com los bloquea (451).
+  Haría falta un servidor en Europa, clave de Binance solo de trading (sin retiradas) y con IP fija autorizada.
+
 ## Secretos (GitHub → Settings → Secrets → Actions)
 `SUPABASE_SECRET_KEY`, `XAI_API_KEY`. Nunca en el código. La clave *publishable* de Supabase sí va en el panel (es pública).
 

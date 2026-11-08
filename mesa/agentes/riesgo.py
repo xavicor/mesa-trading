@@ -10,7 +10,7 @@ def mercado(velas_btc):
     e50, e200 = ema(c, 50)[-1], ema(c, 200)[-1]
     ok = c[-1] > e200 and e50 > e200
     txt = (f"BTC {c[-1]:,.0f} USDT: {'alcista' if ok else 'bajista'} "
-           f"(media 200 velas {e200:,.0f}). {'Se permiten compras.' if ok else 'No se compra nada.'}")
+           f"(media de 50 h {e200:,.0f}). {'Se permiten compras.' if ok else 'No se compra nada.'}")
     return ok, txt.replace(",", ".")
 
 
@@ -42,7 +42,7 @@ def prefiltro(estado, simbolo, plan, t_ms):
     if not plan["valido"]:
         return False, plan["motivo"]
     if plan["rr"] < config.RR_MIN:
-        return False, f"beneficio/riesgo {plan['rr']} < {config.RR_MIN}"
+        return False, f"beneficio/riesgo neto {plan['rr']} < {config.RR_MIN}"
     return True, ""
 
 

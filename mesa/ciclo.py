@@ -115,9 +115,11 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
 
     # 5) Debate de cada candidata (si RIESGO deja abrir)
     debates = 0
-    if cands and not puede:
-        mesa.decir("RIESGO", f"Hay candidatas, pero no se abre nada: {motivo}.", estado="veto")
-    for c in (cands if puede else []):
+    observacion = not puede  # no se puede comprar, pero se debate igual para medir a los agentes
+    if cands and observacion:
+        mesa.decir("RIESGO", f"No se compra nada ({motivo}). La mesa debate en modo observación: "
+                             "se apunta qué habría pasado, sin operar.", estado="veto")
+    for c in cands:
         s = c["simbolo"]
         if debates >= config.MAX_DEBATES_CICLO:
             break
@@ -145,13 +147,15 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
         horas = config.ESPERA_TRAS_ESPERAR_H if j["decision"] == "ESPERAR" else config.ESPERA_TRAS_DEBATE_H
         estado.setdefault("enfriamiento", {})[s] = t + horas * 3_600_000
 
-        prop = dict(t=iso(t), t_ms=t, simbolo=s, entrada=plan["entrada"], stop=plan["stop"], objetivo=plan["objetivo"],
+        prop = dict(t=iso(t), t_ms=t, simbolo=s, observacion=observacion, entrada=plan["entrada"], stop=plan["stop"], objetivo=plan["objetivo"],
                     rr=plan["rr"], motivo_scout=c["motivo"], tecnico=plan["tec"], news=n, sentimiento=se,
                     esceptico=es, jefe=j, modo_ia=con_ia, ejecutada=False)
         filas = alm.anadir("propuestas", [prop])
         pid = filas[0]["id"] if filas else None
 
-        if j["decision"] == "COMPRAR":
+        if j["decision"] == "COMPRAR" and observacion:
+            mesa.decir("RIESGO", f"{s[:-4]}: el JEFE compraría, pero estamos en observación ({motivo}). Solo se apunta.", s, "veto")
+        elif j["decision"] == "COMPRAR":
             valor = ejecucion.valor_cartera(estado, precios)
             puede2, mot2 = riesgo.puede_abrir(estado, valor, mercado_ok)
             tam, veto = riesgo.dimensionar(plan, valor, estado["saldo"]) if puede2 else (None, mot2)

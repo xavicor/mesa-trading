@@ -49,6 +49,7 @@ create table if not exists propuestas (
   motivo_scout text,
   tecnico jsonb, news jsonb, sentimiento jsonb, esceptico jsonb, jefe jsonb,
   modo_ia boolean,
+  observacion boolean default false,   -- debatida sin poder comprar (BTC bajista, límites...)
   ejecutada boolean default false,
   resultado text,          -- GANA / PIERDE / NEUTRA (qué habría pasado con el plan)
   r numeric,               -- resultado en múltiplos del riesgo

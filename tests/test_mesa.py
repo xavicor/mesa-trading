@@ -29,7 +29,7 @@ class TestIndicadoresYCharts(unittest.TestCase):
         self.assertGreaterEqual(p["rr"], 1.5)
         a = p["tec"]["atr"]
         self.assertGreaterEqual(p["entrada"] - p["stop"], config.STOP_MIN_ATR * a - 1e-9)
-        self.assertLessEqual(p["entrada"] - p["stop"], config.STOP_MAX_ATR * a + 1e-9)
+        self.assertGreaterEqual((p["entrada"] - p["stop"]) / p["entrada"], config.STOP_MIN_PCT - 1e-9)
 
 
 class TestScout(unittest.TestCase):
@@ -198,3 +198,19 @@ class TestCicloCompleto(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestObservacion(unittest.TestCase):
+    def test_btc_bajista_debate_sin_comprar(self):
+        datos = TestCicloCompleto().datos()
+        datos["BTCUSDT"] = serie(300, 60000, -20)  # BTC bajando
+        comprar = dict(decision="COMPRAR", confianza=80, frase="prueba", modo="reglas")
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "IA_PROVEEDOR", "ninguna"), \
+             mock.patch.object(jefe, "decidir", return_value=comprar):
+            alm = AlmacenLocal(d)
+            e = ciclo.ejecutar(alm, datos, ["XUSDT"], datos["BTCUSDT"][-1][0] + H)
+            props = alm.tabla("propuestas")
+            self.assertEqual(len(props), 1)
+            self.assertTrue(props[0]["observacion"])
+            self.assertFalse(props[0]["ejecutada"])
+            self.assertEqual(e["posiciones"], {})

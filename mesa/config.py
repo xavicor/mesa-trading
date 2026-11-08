@@ -61,8 +61,9 @@ MAX_CANDIDATAS = 5
 
 # --- CHARTS ---
 STOP_MIN_ATR, STOP_MAX_ATR = 1.0, 3.0
+STOP_MIN_PCT = 0.012        # stop a no menos de un 1,2 %: con 0,3 % de costes ida y vuelta, más cerca no compensa
 RIESGO_MAX_PCT = 0.08       # stop a más de un 8 % del precio = demasiado lejos
-RR_MIN = 1.5                # beneficio/riesgo mínimo
+RR_MIN = 1.5                # beneficio/riesgo mínimo, NETO de comisiones y deslizamiento
 
 # --- RIESGO ---
 RIESGO_POR_OPERACION = 0.01  # se arriesga el 1 % del capital hasta el stop
