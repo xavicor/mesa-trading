@@ -9,7 +9,7 @@ import os, re
 def _limpiar_clave(valor, prefijo):
     """Al pegar una clave a veces se cuelan espacios, saltos de línea o texto alrededor.
     Si aparece el prefijo conocido, nos quedamos solo con la clave; si no, quitamos espacios."""
-    valor = valor or ""
+    valor = re.sub(r"\s+", "", valor or "")  # al copiar se cuelan saltos de línea, incluso en medio
     m = re.search(re.escape(prefijo) + r"[A-Za-z0-9_\-\.]+", valor)
     return m.group(0) if m else re.sub(r"\s+", "", valor)
 
