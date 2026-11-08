@@ -3,354 +3,452 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mesa de Trading · Simulación</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231a1a19'/><path d='M6 22l6-7 5 4 9-11' stroke='%233987e5' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<meta name="robots" content="noindex">
+<title>Mesa · simulación de trading con agentes</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230c1626'/><ellipse cx='16' cy='17' rx='10' ry='6.5' fill='none' stroke='%23c98500' stroke-width='2.4'/><circle cx='16' cy='7' r='2.6' fill='%23c98500'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   color-scheme:dark;
-  --bg:#111110; --surface-1:#1a1a19; --surface-2:#222220; --line:#2e2d2b;
-  --text-primary:#f0efec; --text-secondary:#c3c2b7; --text-muted:#8e8d85;
-  --series-1:#3987e5; --series-2:#d95926;
-  --good:#2fa66b; --bad:#e66767; --warn:#c98500;
-  --radius:12px;
-  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --noche:#0c1626; --pano:#132036; --pano-2:#182a45; --filo:#243957; --filo-2:#2e4770;
+  --tinta:#e9eef6; --tinta-2:#b4c2d6; --tinta-3:#7f93b0;
+  --laton:#c98500; --laton-claro:#f0c463; --azul:#3987e5;
+  --bien:#3fbf8a; --mal:#ef6b6b; --aviso:#e8b04a;
+  --r-s:6px; --r-m:10px; --r-l:16px;
+  font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text-primary);font-size:14px;line-height:1.45}
-.num{font-variant-numeric:tabular-nums}
-header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 24px;border-bottom:1px solid var(--line);background:var(--surface-1);position:sticky;top:0;z-index:5}
-header h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px}
-.pill{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--text-secondary);white-space:nowrap}
-.pill.sim{border-color:#5a4a1a;color:#e0b552;background:#2a2312}
-.pill .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--text-muted)}
-.pill.vivo .dot{background:var(--good)} .pill.parado .dot{background:var(--bad)}
-header .der{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
-main{max-width:1400px;margin:0 auto;padding:20px 24px 60px;display:grid;gap:18px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-.kpi{background:var(--surface-1);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
-.kpi .et{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px}
-.kpi .v{font-size:24px;font-weight:650;margin-top:4px}
-.kpi .s{font-size:12px;color:var(--text-secondary);margin-top:2px}
-.up{color:var(--good)} .down{color:var(--bad)}
-.card{background:var(--surface-1);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;min-width:0}
-.card h2{font-size:14px;margin:0 0 12px;font-weight:650;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:10px}
-.card h2 .sub{font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-muted);font-size:12px}
-.fila{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px}
-@media (max-width:1000px){.fila{grid-template-columns:1fr}}
-.agentes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
-.ag{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px;min-height:118px}
-.ag .cab{display:flex;align-items:center;gap:8px}
-.ag .ini{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12px;background:#2b2a27;color:var(--text-primary);border:1px solid var(--line)}
-.ag .nom{font-weight:650;font-size:13px}
-.ag .tipo{font-size:11px;color:var(--text-muted)}
-.ag .est{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:999px;background:#2b2a27;color:var(--text-secondary);white-space:nowrap}
-.est.ok,.est.compró,.est.comprar,.est.propone{background:#163525;color:#7fd6a6}
-.est.veto,.est.alerta,.est.pasa,.est.pasar,.est.vendió{background:#3a1c1c;color:#f0a0a0}
-.est.esperar,.est.vigilando,.est.descarta{background:#3a2e12;color:#e8c26a}
-.ag .msg{font-size:12.5px;color:var(--text-secondary);overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
-.ag .hora{font-size:11px;color:var(--text-muted);margin-top:auto}
-.chat{height:520px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
-.m{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
-.m .ini{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-weight:700;font-size:11px;background:#2b2a27;border:1px solid var(--line)}
-.m .b{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
-.m .q{font-size:11.5px;color:var(--text-muted);display:flex;gap:8px}
-.m .q b{color:var(--text-primary);font-weight:650}
-.m .t{font-size:13px;color:var(--text-secondary);margin-top:2px;white-space:pre-wrap}
-.filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.filtros button{background:var(--surface-2);border:1px solid var(--line);color:var(--text-secondary);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
-.filtros button.on{background:#20324a;border-color:#2f5a8f;color:#cfe2fb}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
-td{padding:7px 8px;border-bottom:1px solid #262523;color:var(--text-secondary);vertical-align:top}
-td.r,th.r{text-align:right}
-.vacio{color:var(--text-muted);font-size:13px;padding:14px 4px}
-.tabla-scroll{overflow:auto;max-height:420px}
-.leyenda{display:flex;gap:16px;font-size:12px;color:var(--text-secondary);margin-bottom:6px;flex-wrap:wrap}
-.leyenda i{display:inline-block;width:14px;height:2px;vertical-align:4px;margin-right:6px;border-radius:2px}
-#grafica{position:relative}
-#grafica svg{display:block;width:100%;height:300px}
-.tip{position:absolute;pointer-events:none;background:#0d0d0c;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--text-secondary);display:none;min-width:170px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-.tip b{color:var(--text-primary)}
-.tip .sw{display:inline-block;width:10px;height:2px;margin-right:6px;vertical-align:3px}
+html{background:var(--noche)}
+body{margin:0;color:var(--tinta);font-size:14px;line-height:1.5;
+  background:radial-gradient(1200px 600px at 70% -10%,#1a2d4d 0%,transparent 60%),var(--noche)}
+.cifra{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--laton-claro);outline-offset:2px}
+a{color:var(--laton-claro)}
+
+/* cabecera */
+.cab{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px clamp(16px,3vw,32px);border-bottom:1px solid var(--filo)}
+.marca{display:flex;align-items:center;gap:10px}
+.marca svg{width:30px;height:30px}
+.marca b{font-size:19px;font-weight:700;letter-spacing:-.2px}
+.marca span{color:var(--tinta-3);font-size:13px}
+.aviso-sim{font-size:12px;color:var(--aviso);border:1px solid #5a4415;background:#2a2110;border-radius:999px;padding:3px 10px}
+.vivo{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--tinta-2);font-size:13px}
+.luz{width:8px;height:8px;border-radius:50%;background:var(--tinta-3)}
+.luz.on{background:var(--bien);box-shadow:0 0 0 4px rgba(63,191,138,.15)}
+.luz.off{background:var(--mal)}
+
+main{max-width:1440px;margin:0 auto;padding:22px clamp(16px,3vw,32px) 48px;display:grid;gap:22px}
+
+/* la mesa (protagonista) */
+.escena{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:22px;align-items:stretch}
+@media (max-width:1050px){.escena{grid-template-columns:1fr}}
+.sala{position:relative;background:linear-gradient(180deg,#14233b,#0f1b2e);border:1px solid var(--filo);border-radius:var(--r-l);padding:10px;min-height:420px}
+.sala svg{display:block;width:100%;height:auto}
+.asiento{cursor:pointer}
+.asiento .aro{fill:#0f1b2e;stroke:var(--filo-2);stroke-width:2;transition:stroke .3s}
+.asiento:hover .aro,.asiento.sel .aro{stroke:var(--laton-claro)}
+.asiento .ini{font:600 13px "IBM Plex Sans";fill:var(--tinta);text-anchor:middle;dominant-baseline:central}
+.asiento .nom{font:600 12px "IBM Plex Sans";fill:var(--tinta-2);text-anchor:middle}
+.asiento .est{font:500 11px "IBM Plex Sans";text-anchor:middle;fill:var(--tinta-3)}
+.asiento .luzasiento{stroke:#0f1b2e;stroke-width:2}
+.e-ok{fill:var(--bien)} .e-mal{fill:var(--mal)} .e-aviso{fill:var(--aviso)} .e-neutro{fill:var(--tinta-3)}
+@keyframes habla{0%{stroke-width:2;stroke-opacity:1}100%{stroke-width:14;stroke-opacity:0}}
+.asiento.habla .onda{stroke:var(--laton-claro);fill:none;animation:habla 1.6s ease-out 2}
+@media (prefers-reduced-motion:reduce){.asiento.habla .onda{animation:none}}
+.centro-titulo{font:600 13px "IBM Plex Sans";fill:var(--laton-claro);text-anchor:middle}
+.centro-texto{font:400 13px "IBM Plex Sans";fill:var(--tinta-2);text-anchor:middle}
+.bocadillo{position:absolute;max-width:300px;background:#0b1424;border:1px solid var(--filo-2);border-radius:var(--r-m);padding:10px 12px;font-size:13px;color:var(--tinta-2);pointer-events:none;display:none;box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:3}
+.bocadillo b{color:var(--tinta);display:block;margin-bottom:2px}
+.pista{position:absolute;left:18px;bottom:12px;font-size:12px;color:var(--tinta-3)}
+
+.balance{display:grid;gap:14px;align-content:start}
+.tarjeta{background:var(--pano);border:1px solid var(--filo);border-radius:var(--r-l);padding:18px 20px}
+.tarjeta h2{font-size:15px;font-weight:600;margin:0 0 4px}
+.tarjeta .sub{color:var(--tinta-3);font-size:13px;margin:0 0 14px}
+.valor-grande{font-size:clamp(34px,4vw,46px);font-weight:600;letter-spacing:-.5px;line-height:1.05}
+.valor-grande small{font-size:16px;color:var(--tinta-3);font-weight:500;margin-left:6px}
+.duelo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.duelo div{border-top:3px solid var(--filo-2);padding-top:8px}
+.duelo .m{border-color:var(--laton)} .duelo .b{border-color:var(--azul)}
+.duelo span{display:block;font-size:12px;color:var(--tinta-3)}
+.duelo strong{font-size:20px;font-weight:600}
+.cifras{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 16px;margin-top:4px}
+.cifras div span{display:block;font-size:12px;color:var(--tinta-3)}
+.cifras div strong{font-size:17px;font-weight:600}
+.decision{border-left:3px solid var(--laton);padding:2px 0 2px 12px}
+.decision q{display:block;font-size:15px;color:var(--tinta);quotes:"«" "»"}
+.decision span{font-size:12px;color:var(--tinta-3)}
+.up{color:var(--bien)} .down{color:var(--mal)}
+
+/* gráfica */
+.cabecera-graf{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.leyenda{display:flex;gap:16px;font-size:13px;color:var(--tinta-2)}
+.leyenda i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:4px;margin-right:6px}
 .rangos{margin-left:auto;display:flex;gap:4px}
-.rangos button{background:transparent;border:1px solid var(--line);color:var(--text-muted);border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer}
-.rangos button.on{color:var(--text-primary);border-color:#4a4945}
-.nota{font-size:12px;color:var(--text-muted);margin-top:8px}
-footer{max-width:1400px;margin:0 auto;padding:0 24px 30px;color:var(--text-muted);font-size:12px}
-.err{background:#3a1c1c;border:1px solid #5a2a2a;color:#f0a0a0;padding:10px 14px;border-radius:10px;display:none}
+.rangos button,.filtros button{background:transparent;border:1px solid var(--filo);color:var(--tinta-2);border-radius:999px;padding:4px 12px;font:500 12px "IBM Plex Sans";cursor:pointer}
+.rangos button[aria-pressed=true],.filtros button[aria-pressed=true]{border-color:var(--laton);color:var(--laton-claro);background:#2a2110}
+#grafica{position:relative}
+#svg{display:block;width:100%;height:280px}
+.tip{position:absolute;pointer-events:none;background:#0b1424;border:1px solid var(--filo-2);border-radius:var(--r-m);padding:8px 10px;font-size:12px;color:var(--tinta-2);display:none;min-width:190px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.tip b{color:var(--tinta)}
+.tip .sw{display:inline-block;width:10px;height:3px;margin-right:6px;vertical-align:3px;border-radius:2px}
+
+/* dos columnas */
+.doble{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px}
+@media (max-width:1050px){.doble{grid-template-columns:1fr}}
+.filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chat{height:540px;overflow:auto;display:flex;flex-direction:column;gap:2px;padding-right:6px;scrollbar-color:var(--filo-2) transparent}
+.msg{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:8px 6px;border-radius:var(--r-s)}
+.msg:hover{background:#16263f}
+.msg .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:600 12px "IBM Plex Sans";background:#0f1b2e;border:2px solid var(--filo-2)}
+.msg .linea1{font-size:12.5px;color:var(--tinta-3)}
+.msg .linea1 b{color:var(--tinta);font-weight:600;margin-right:8px}
+.msg .linea1 .sim{color:var(--laton-claro);margin-left:6px}
+.msg p{margin:2px 0 0;color:var(--tinta-2);font-size:13.5px}
+.msg.jefe p{color:var(--tinta)}
+.sep-ciclo{font-size:11.5px;color:var(--tinta-3);text-align:center;margin:10px 0 4px;display:flex;align-items:center;gap:10px}
+.sep-ciclo::before,.sep-ciclo::after{content:"";flex:1;height:1px;background:var(--filo)}
+.vacio{color:var(--tinta-3);font-size:13px;padding:12px 2px}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:12px;color:var(--tinta-3);text-align:left;font-weight:500;padding:6px 8px;border-bottom:1px solid var(--filo)}
+td{padding:8px;border-bottom:1px solid #1d2f4b;color:var(--tinta-2);vertical-align:top}
+td b{color:var(--tinta)}
+.r{text-align:right}
+.scroll{overflow:auto;max-height:440px}
+.nota{font-size:12px;color:var(--tinta-3);margin-top:10px}
+.etiqueta{display:inline-block;font-size:11.5px;border-radius:999px;padding:1px 8px;border:1px solid var(--filo-2);color:var(--tinta-2)}
+.etiqueta.si{border-color:#25664b;color:#7fd6a6} .etiqueta.no{border-color:#6a2c2c;color:#f0a0a0} .etiqueta.obs{border-color:#5a4415;color:var(--aviso)}
+.barra{height:6px;border-radius:3px;background:#1d2f4b;overflow:hidden;margin-top:4px}
+.barra i{display:block;height:100%;background:var(--laton)}
+.error{background:#3a1c1c;border:1px solid #6a2c2c;color:#f6b0b0;padding:10px 14px;border-radius:var(--r-m);display:none}
+footer{max-width:1440px;margin:0 auto;padding:0 clamp(16px,3vw,32px) 32px;color:var(--tinta-3);font-size:12px;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 </style>
 </head>
 <body>
-<header>
-  <h1>Mesa de Trading</h1>
-  <span class="pill sim">SIMULACIÓN · dinero ficticio</span>
-  <div class="der">
-    <span class="pill" id="p-estado"><span class="dot"></span><span>conectando…</span></span>
-    <span class="pill" id="p-modo">—</span>
-    <span class="pill" id="p-ia">—</span>
+<header class="cab">
+  <div class="marca">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="18" rx="12" ry="7.5" fill="none" stroke="#c98500" stroke-width="2.4"/><circle cx="16" cy="6.5" r="3" fill="#c98500"/><circle cx="4.5" cy="12" r="2" fill="#7f93b0"/><circle cx="27.5" cy="12" r="2" fill="#7f93b0"/><circle cx="16" cy="29" r="2" fill="#7f93b0"/></svg>
+    <b>Mesa</b><span>ocho agentes, una decisión</span>
   </div>
+  <span class="aviso-sim">Simulación con dinero ficticio</span>
+  <div class="vivo" aria-live="polite"><span class="luz" id="luz"></span><span id="estado-texto">Conectando…</span></div>
 </header>
 
 <main>
-  <div class="err" id="error"></div>
+  <div class="error" id="error" role="alert"></div>
 
-  <section class="kpis" aria-label="Resumen">
-    <div class="kpi"><div class="et">Valor de la cartera</div><div class="v num" id="k-valor">—</div><div class="s num" id="k-valor-s">—</div></div>
-    <div class="kpi"><div class="et">Mantener BTC</div><div class="v num" id="k-btc">—</div><div class="s num" id="k-btc-s">—</div></div>
-    <div class="kpi"><div class="et">Mesa vs BTC</div><div class="v num" id="k-alfa">—</div><div class="s">diferencia de rentabilidad</div></div>
-    <div class="kpi"><div class="et">Operaciones cerradas</div><div class="v num" id="k-ops">—</div><div class="s num" id="k-ops-s">—</div></div>
-    <div class="kpi"><div class="et">Caída máxima</div><div class="v num" id="k-dd">—</div><div class="s">desde el máximo de la cartera</div></div>
-    <div class="kpi"><div class="et">Liquidez</div><div class="v num" id="k-cash">—</div><div class="s num" id="k-cash-s">—</div></div>
+  <section class="escena" aria-label="La mesa de agentes">
+    <div class="sala" id="sala">
+      <svg id="mesa" viewBox="0 0 800 470" role="img" aria-label="Mesa ovalada con los ocho agentes y su estado"></svg>
+      <div class="bocadillo" id="bocadillo"></div>
+      <div class="pista">Pulsa un agente para ver solo lo que dice en el chat</div>
+    </div>
+
+    <div class="balance">
+      <div class="tarjeta">
+        <h2>Cartera de la mesa</h2>
+        <p class="sub" id="inicio-txt">Empezó con 1.000 USDT</p>
+        <div class="valor-grande cifra" id="v-valor">—<small>USDT</small></div>
+        <div class="duelo">
+          <div class="m"><span>Rentabilidad de la mesa</span><strong class="cifra" id="v-rmesa">—</strong></div>
+          <div class="b"><span>Si solo hubiera comprado BTC</span><strong class="cifra" id="v-rbtc">—</strong></div>
+        </div>
+      </div>
+      <div class="tarjeta">
+        <div class="cifras">
+          <div><span>Operaciones cerradas</span><strong class="cifra" id="v-ops">—</strong></div>
+          <div><span>Acierto</span><strong class="cifra" id="v-acierto">—</strong></div>
+          <div><span>Caída máxima</span><strong class="cifra" id="v-dd">—</strong></div>
+          <div><span>En liquidez</span><strong class="cifra" id="v-cash">—</strong></div>
+          <div><span>Posiciones abiertas</span><strong class="cifra" id="v-pos">—</strong></div>
+          <div><span>Gasto en IA</span><strong class="cifra" id="v-ia">—</strong></div>
+        </div>
+      </div>
+      <div class="tarjeta">
+        <h2>Última palabra del jefe</h2>
+        <div class="decision" id="v-decision"><q>Todavía no ha decidido nada.</q></div>
+      </div>
+    </div>
   </section>
 
-  <section class="card">
-    <h2>Evolución <span class="sub">cartera de la mesa frente a comprar BTC el primer día y no tocarlo</span>
-      <div class="rangos" id="rangos"><button data-h="24">24 h</button><button data-h="72">3 d</button><button data-h="0" class="on">Todo</button></div>
-    </h2>
-    <div class="leyenda"><span><i style="background:var(--series-1)"></i>Mesa de agentes</span><span><i style="background:var(--series-2)"></i>Mantener BTC</span></div>
-    <div id="grafica"><svg id="svg" role="img" aria-label="Valor de la cartera y de mantener BTC a lo largo del tiempo"></svg><div class="tip" id="tip"></div></div>
+  <section class="tarjeta" aria-label="Evolución de la cartera">
+    <div class="cabecera-graf">
+      <h2>Evolución frente a mantener BTC</h2>
+      <div class="leyenda"><span><i style="background:var(--laton)"></i>Mesa</span><span><i style="background:var(--azul)"></i>Mantener BTC</span></div>
+      <div class="rangos" id="rangos" role="group" aria-label="Periodo">
+        <button data-h="24" aria-pressed="false">24 h</button><button data-h="72" aria-pressed="false">3 días</button><button data-h="0" aria-pressed="true">Todo</button>
+      </div>
+    </div>
+    <div id="grafica"><svg id="svg" role="img" aria-label="Valor de la cartera y de mantener BTC"></svg><div class="tip" id="tip"></div></div>
   </section>
 
-  <section class="card">
-    <h2>La mesa <span class="sub">estado y último mensaje de cada agente</span></h2>
-    <div class="agentes" id="agentes"></div>
-  </section>
-
-  <div class="fila">
-    <section class="card">
-      <h2>Chat de la mesa <span class="sub" id="chat-sub">en directo</span></h2>
-      <div class="filtros" id="filtros"></div>
-      <div class="chat" id="chat"></div>
+  <div class="doble">
+    <section class="tarjeta" aria-label="Chat de la mesa">
+      <h2>Lo que se dice en la mesa</h2>
+      <p class="sub" id="chat-sub">En directo</p>
+      <div class="filtros" id="filtros" role="group" aria-label="Filtrar por agente"></div>
+      <div class="chat" id="chat" tabindex="0"></div>
     </section>
-    <div style="display:grid;gap:18px;align-content:start;min-width:0">
-      <section class="card">
+    <div style="display:grid;gap:22px;align-content:start;min-width:0">
+      <section class="tarjeta" aria-label="Posiciones abiertas">
         <h2>Posiciones abiertas</h2>
         <div id="posiciones"></div>
       </section>
-      <section class="card">
-        <h2>¿Qué aporta cada agente? <span class="sub">sobre propuestas ya resueltas</span></h2>
+      <section class="tarjeta" aria-label="Qué aporta cada agente">
+        <h2>¿Qué aporta cada agente?</h2>
+        <p class="sub">Cada candidata debatida se sigue 48 h con el plan de CHARTS, se comprara o no.</p>
         <div id="aporte"></div>
-        <div class="nota">Cada candidata debatida se sigue durante 48 h con el plan de CHARTS (aunque no se comprara): GANA si toca antes el objetivo, PIERDE si toca antes el stop. Acierta el ESCÉPTICO si dijo PASA y perdía; el JEFE si dijo COMPRAR y ganaba (o no lo dijo y perdía).</div>
       </section>
     </div>
   </div>
 
-  <section class="card">
+  <section class="tarjeta" aria-label="Historial de operaciones">
     <h2>Historial de operaciones</h2>
-    <div class="tabla-scroll" id="operaciones"></div>
+    <p class="sub">Precios con comisión (0,1 %) y deslizamiento (0,05 %) incluidos.</p>
+    <div class="scroll" id="operaciones"></div>
   </section>
 
-  <section class="card">
-    <h2>Propuestas debatidas <span class="sub">todo lo que llegó a la mesa, se comprara o no</span></h2>
-    <div class="tabla-scroll" id="propuestas"></div>
+  <section class="tarjeta" aria-label="Propuestas debatidas">
+    <h2>Propuestas debatidas</h2>
+    <p class="sub">Todo lo que llegó a la mesa y qué habría pasado.</p>
+    <div class="scroll" id="propuestas"></div>
   </section>
 </main>
-<footer id="pie">Los datos se actualizan solos cada 30 s. La mesa se reúne cada 15 min.</footer>
+<footer><span id="pie">La mesa se reúne cada 15 minutos.</span><span>Simulación educativa. No es asesoramiento financiero.</span></footer>
 
 <script>
 const SUPABASE_URL = "https://kjnsxmhjupvywhxmcutt.supabase.co";
 const SUPABASE_CLAVE_PUBLICA = "sb_publishable_wtKjgj0HYoCEya6s9f18gQ_25rTmCbr";
 const SALDO_INICIAL = 1000;
 const AGENTES = ["SCOUT","CHARTS","NEWS","SENTIMIENTO","ESCÉPTICO","RIESGO","JEFE","EJECUCIÓN"];
-const INI = {SCOUT:"SC",CHARTS:"CH",NEWS:"NW",SENTIMIENTO:"SE","ESCÉPTICO":"ES",RIESGO:"RI",JEFE:"JF","EJECUCIÓN":"EX"};
-const TIPO = {SCOUT:"reglas",CHARTS:"reglas",NEWS:"IA",SENTIMIENTO:"IA","ESCÉPTICO":"IA",RIESGO:"reglas · veto",JEFE:"IA · decide","EJECUCIÓN":"reglas"};
+const INI = {SCOUT:"SC",CHARTS:"CH",NEWS:"NW",SENTIMIENTO:"SE","ESCÉPTICO":"ES",RIESGO:"RI",JEFE:"JF","EJECUCIÓN":"EX",SISTEMA:"!"};
+const PAPEL = {SCOUT:"Busca oportunidades",CHARTS:"Lee el gráfico",NEWS:"Lee las noticias",SENTIMIENTO:"Escucha las redes","ESCÉPTICO":"Lleva la contraria",RIESGO:"Protege el capital",JEFE:"Decide","EJECUCIÓN":"Opera y vigila"};
+// asientos alrededor de la mesa: el jefe preside, el escéptico enfrente
+const ASIENTOS = {JEFE:[400,52],SCOUT:[612,92],CHARTS:[728,232],NEWS:[612,372],"ESCÉPTICO":[400,414],SENTIMIENTO:[188,372],RIESGO:[72,232],"EJECUCIÓN":[188,92]};
+const TONO = e => /compr|ok|propone|vigilando|activo/.test(e) ? "e-ok" : /veto|alerta|pasa|vend|error/.test(e) ? "e-mal" : /esperar|descarta|buscando/.test(e) ? "e-aviso" : "e-neutro";
 
-let filtroAgente = null, rangoH = 0, curva = [], ultimoChatId = 0;
+let filtro = null, rangoH = 0, curva = [], ultimoId = 0, agentesCache = [];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const fmt = (x, d=2) => x == null || isNaN(x) ? "—" : Number(x).toLocaleString("es-ES", {minimumFractionDigits:d, maximumFractionDigits:d});
-const usdt = (x, d=2) => fmt(x, d) + " USDT";
-const pct = (x, d=2) => x == null || isNaN(x) ? "—" : (x > 0 ? "+" : "") + fmt(x, d) + " %";
+const num = (x, d=2) => x == null || isNaN(x) ? "—" : Number(x).toLocaleString("es-ES", {minimumFractionDigits:d, maximumFractionDigits:d});
+const signo = (x, d=2, suf=" %") => x == null || isNaN(x) ? "—" : (x > 0 ? "+" : x < 0 ? "−" : "") + num(Math.abs(x), d) + suf;
 const clase = x => x > 0 ? "up" : x < 0 ? "down" : "";
 const precio = x => x == null ? "—" : Number(x).toLocaleString("es-ES", {maximumSignificantDigits:6});
-const hora = t => new Date(t).toLocaleString("es-ES", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"});
-const haceMin = t => Math.round((Date.now() - new Date(t)) / 60000);
+const hora = t => new Date(t).toLocaleString("es-ES", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"});
+const horaCorta = t => new Date(t).toLocaleTimeString("es-ES", {hour:"2-digit", minute:"2-digit"});
+const cripto = s => (s || "").replace(/USDT$/, "");
 
 async function q(ruta) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/${ruta}`, {headers: {apikey: SUPABASE_CLAVE_PUBLICA}});
-  if (!r.ok) throw new Error(`${ruta.split("?")[0]}: ${r.status}`);
+  if (!r.ok) throw new Error(`no se pudo leer ${ruta.split("?")[0]} (${r.status})`);
   return r.json();
 }
 
-function pintarKPIs(estado, ops) {
+/* ---------- la mesa ---------- */
+function pintarMesa(agentes, chatReciente) {
+  agentesCache = agentes;
+  const por = Object.fromEntries(agentes.map(a => [a.nombre, a]));
+  const ultimoCiclo = agentes.reduce((m, a) => a.actualizado > m ? a.actualizado : m, "");
+  const hablaron = new Set(chatReciente.filter(m => m.t >= ultimoCiclo.slice(0, 16)).map(m => m.agente));
+  const ultimoJefe = chatReciente.find(m => m.agente === "JEFE");
+  let s = `<defs><radialGradient id="pano" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#1d3354"/><stop offset="1" stop-color="#14243d"/></radialGradient></defs>
+    <ellipse cx="400" cy="232" rx="268" ry="128" fill="url(#pano)" stroke="#c98500" stroke-opacity=".55" stroke-width="2"/>
+    <ellipse cx="400" cy="232" rx="244" ry="108" fill="none" stroke="#2e4770" stroke-dasharray="2 6"/>`;
+  const tarjetaCentro = ultimoJefe ? cripto(ultimoJefe.simbolo) || "Mesa" : "Mesa";
+  s += `<text class="centro-titulo" x="400" y="210">${esc(tarjetaCentro === "Mesa" ? "La mesa está reunida" : "Último debate: " + tarjetaCentro)}</text>`;
+  const resumen = ultimoJefe ? ultimoJefe.mensaje.replace(/^[A-Z0-9]+:\s*/, "") : "Esperando la primera candidata.";
+  partirTexto(resumen, 46).slice(0, 3).forEach((l, i) => s += `<text class="centro-texto" x="400" y="${236 + i * 18}">${esc(l)}</text>`);
+  for (const a of AGENTES) {
+    const [x, y] = ASIENTOS[a], f = por[a] || {}, est = (f.estado || "en espera").toLowerCase();
+    const arriba = y < 232;
+    s += `<g class="asiento${filtro === a ? " sel" : ""}${hablaron.has(a) ? " habla" : ""}" data-a="${a}" tabindex="0" role="button" aria-label="${a}: ${esc(est)}. ${esc(f.mensaje || "")}">
+      <circle class="onda" cx="${x}" cy="${y}" r="27"/>
+      <circle class="aro" cx="${x}" cy="${y}" r="27"/>
+      <text class="ini" x="${x}" y="${y}">${INI[a]}</text>
+      <circle class="luzasiento ${TONO(est)}" cx="${x + 20}" cy="${y - 20}" r="6"/>
+      <text class="nom" x="${x}" y="${arriba ? y - 38 : y + 45}">${a === "EJECUCIÓN" ? "EJECUCIÓN" : a}</text>
+      <text class="est" x="${x}" y="${arriba ? y - 52 + 0 : y + 60}" ${arriba ? 'dy="-1"' : ""}>${esc(est)}</text></g>`;
+  }
+  const svg = $("mesa"); svg.innerHTML = s;
+  const boc = $("bocadillo"), sala = $("sala");
+  svg.querySelectorAll(".asiento").forEach(g => {
+    const a = g.dataset.a;
+    const mostrar = () => {
+      const f = (agentesCache.find(x => x.nombre === a)) || {};
+      boc.innerHTML = `<b>${a} · ${PAPEL[a]}</b>${esc(f.mensaje || "Sin mensajes todavía.")}`;
+      const r = sala.getBoundingClientRect(), [x, y] = ASIENTOS[a];
+      const px = x / 800 * (r.width - 20) + 10, py = y / 470 * (r.height - 20) + 10;
+      boc.style.display = "block";
+      boc.style.left = Math.max(8, Math.min(px - 150, r.width - 310)) + "px";
+      boc.style.top = (y < 232 ? py + 36 : Math.max(8, py - boc.offsetHeight - 36)) + "px";
+    };
+    g.addEventListener("mouseenter", mostrar); g.addEventListener("focus", mostrar);
+    g.addEventListener("mouseleave", () => boc.style.display = "none"); g.addEventListener("blur", () => boc.style.display = "none");
+    const elegir = () => { filtro = filtro === a ? null : a; pintarFiltros(); cargarChat(true); pintarMesa(agentesCache, chatReciente); };
+    g.addEventListener("click", elegir); g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); elegir(); } });
+  });
+}
+function partirTexto(t, n) { const out = []; let l = ""; for (const w of t.split(/\s+/)) { if ((l + " " + w).trim().length > n) { out.push(l.trim()); l = w; } else l += " " + w; } if (l.trim()) out.push(l.trim()); if (out.length > 3) out[2] = out[2].replace(/\s*\S*$/, "") + "…"; return out; }
+
+/* ---------- cifras ---------- */
+function pintarBalance(estado, ops, chatReciente) {
   const e = estado?.datos || {};
-  const valor = e.valor ?? SALDO_INICIAL;
-  const ult = curva.at(-1);
-  const btc = ult?.btc ?? SALDO_INICIAL;
-  const rMesa = (valor / SALDO_INICIAL - 1) * 100, rBtc = (btc / SALDO_INICIAL - 1) * 100;
-  $("k-valor").textContent = usdt(valor);
-  $("k-valor-s").innerHTML = `<span class="${clase(rMesa)}">${pct(rMesa)}</span> desde el inicio`;
-  $("k-btc").textContent = usdt(btc);
-  $("k-btc-s").innerHTML = `<span class="${clase(rBtc)}">${pct(rBtc)}</span> desde el inicio`;
-  const alfa = rMesa - rBtc;
-  $("k-alfa").innerHTML = `<span class="${clase(alfa)}">${(alfa>0?"+":"") + fmt(alfa)} pp</span>`;
+  const valor = e.valor ?? SALDO_INICIAL, btc = curva.at(-1)?.btc ?? SALDO_INICIAL;
+  const rM = (valor / SALDO_INICIAL - 1) * 100, rB = (btc / SALDO_INICIAL - 1) * 100;
+  $("v-valor").innerHTML = `${num(valor)}<small>USDT</small>`;
+  $("v-rmesa").innerHTML = `<span class="${clase(rM)}">${signo(rM)}</span>`;
+  $("v-rbtc").innerHTML = `<span class="${clase(rB)}">${signo(rB)}</span>`;
+  $("inicio-txt").textContent = e.inicio_ms ? `Empezó con ${num(SALDO_INICIAL, 0)} USDT el ${hora(e.inicio_ms)}` : `Empieza con ${num(SALDO_INICIAL, 0)} USDT`;
   const gan = ops.filter(o => o.resultado > 0).length, tot = ops.reduce((a, o) => a + Number(o.resultado), 0);
-  $("k-ops").textContent = ops.length;
-  $("k-ops-s").innerHTML = ops.length ? `${gan} ganadas · ${fmt(100*gan/ops.length,0)} % acierto · <span class="${clase(tot)}">${(tot>0?"+":"")}${usdt(tot)}</span>` : "todavía ninguna";
-  let pico = SALDO_INICIAL, dd = 0;
-  for (const p of curva) { pico = Math.max(pico, p.valor); dd = Math.max(dd, 1 - p.valor / pico); }
-  $("k-dd").innerHTML = `<span class="${dd > 0 ? "down" : ""}">${dd > 0 ? "−" : ""}${fmt(dd*100)} %</span>`;
-  $("k-cash").textContent = usdt(e.saldo ?? SALDO_INICIAL);
-  $("k-cash-s").textContent = `${Object.keys(e.posiciones || {}).length} de 4 posiciones abiertas`;
-  // cabecera
+  $("v-ops").innerHTML = ops.length ? `${ops.length} <span class="${clase(tot)}" style="font-size:13px">(${signo(tot, 2, " USDT")})</span>` : "0";
+  $("v-acierto").textContent = ops.length ? `${num(100 * gan / ops.length, 0)} %` : "—";
+  let pico = SALDO_INICIAL, dd = 0; for (const p of curva) { pico = Math.max(pico, p.valor); dd = Math.max(dd, 1 - p.valor / pico); }
+  $("v-dd").innerHTML = `<span class="${dd > 0 ? "down" : ""}">${dd > 0 ? "−" : ""}${num(dd * 100)} %</span>`;
+  $("v-cash").textContent = `${num(e.saldo ?? SALDO_INICIAL)} USDT`;
+  $("v-pos").textContent = `${Object.keys(e.posiciones || {}).length} de 4`;
+  const g = e.gasto_ia || {};
+  $("v-ia").textContent = e.modo_ia === "reglas" ? "sin IA (reglas)" : `${num(g.total_usd || 0)} de 5 $`;
+  const j = chatReciente.find(m => m.agente === "JEFE" && /COMPRAR|ESPERAR|PASAR/.test(m.mensaje));
+  $("v-decision").innerHTML = j ? `<q>${esc(j.mensaje)}</q><span>${hora(j.t)}</span>` : `<q>Todavía no ha decidido ninguna operación.</q><span>Decide cuando una candidata supera los filtros de RIESGO.</span>`;
   const mins = e.ultimo_ciclo_ms ? Math.round((Date.now() - e.ultimo_ciclo_ms) / 60000) : null;
   const vivo = mins != null && mins <= 40;
-  const pe = $("p-estado"); pe.className = "pill " + (vivo ? "vivo" : "parado");
-  pe.lastElementChild.textContent = mins == null ? "sin datos todavía" : vivo ? `activa · último ciclo hace ${mins} min` : `parada · último ciclo hace ${mins} min`;
-  $("p-modo").textContent = e.modo_ia === "reglas" || !e.modo_ia ? "Agentes IA: modo reglas" : `Agentes IA: ${e.modo_ia === "xai" ? "Grok" : "IA"}`;
-  const g = e.gasto_ia || {};
-  $("p-ia").textContent = `Gasto IA: ${fmt(g.total_usd || 0)} / 5,00 $`;
-  $("pie").textContent = `Ciclos realizados: ${e.ciclos || 0}. Inicio: ${e.inicio_ms ? hora(e.inicio_ms) : "—"}. Los datos se actualizan solos cada 30 s; la mesa se reúne cada 15 min.`;
+  $("luz").className = "luz " + (mins == null ? "" : vivo ? "on" : "off");
+  $("estado-texto").textContent = mins == null ? "Sin datos todavía" : vivo ? `En marcha · última reunión hace ${mins} min` : `Parada · última reunión hace ${mins} min`;
+  $("pie").textContent = `${e.ciclos || 0} reuniones desde el inicio. La mesa se reúne cada 15 minutos; esta página se actualiza sola.`;
 }
 
-function pintarAgentes(filas) {
-  const por = Object.fromEntries(filas.map(f => [f.nombre, f]));
-  $("agentes").innerHTML = AGENTES.map(a => {
-    const f = por[a] || {};
-    const est = (f.estado || "en espera").toLowerCase();
-    return `<div class="ag"><div class="cab"><div class="ini">${INI[a]}</div><div><div class="nom">${a}</div><div class="tipo">${TIPO[a]}</div></div>
-      <span class="est ${esc(est.replace(/\s/g,""))}">${esc(est)}</span></div>
-      <div class="msg">${esc(f.mensaje || "—")}</div><div class="hora">${f.actualizado ? "actualizado " + hora(f.actualizado) : ""}</div></div>`;
-  }).join("");
-}
-
+/* ---------- chat ---------- */
 function pintarFiltros() {
-  $("filtros").innerHTML = [null, ...AGENTES].map(a => `<button class="${a === filtroAgente ? "on" : ""}" data-a="${a ?? ""}">${a ?? "Todos"}</button>`).join("");
-  $("filtros").querySelectorAll("button").forEach(b => b.onclick = () => { filtroAgente = b.dataset.a || null; ultimoChatId = 0; pintarFiltros(); cargarChat(true); });
+  $("filtros").innerHTML = [null, ...AGENTES].map(a => `<button data-a="${a ?? ""}" aria-pressed="${a === filtro}">${a ?? "Todos"}</button>`).join("");
+  $("filtros").querySelectorAll("button").forEach(b => b.onclick = () => { filtro = b.dataset.a || null; pintarFiltros(); cargarChat(true); pintarMesa(agentesCache, chatCache); });
 }
-
+let chatCache = [];
 async function cargarChat(reiniciar) {
-  const filtro = filtroAgente ? `&agente=eq.${encodeURIComponent(filtroAgente)}` : "";
-  const filas = await q(`chat?select=*&order=id.desc&limit=200${filtro}`);
-  if (!reiniciar && filas.length && filas[0].id === ultimoChatId) return;
-  ultimoChatId = filas[0]?.id || 0;
-  const c = $("chat");
-  const abajo = c.scrollTop + c.clientHeight >= c.scrollHeight - 30;
-  c.innerHTML = filas.length ? filas.reverse().map(m => `<div class="m"><div class="ini">${INI[m.agente] || "?"}</div><div class="b">
-      <div class="q"><b>${esc(m.agente)}</b><span>${hora(m.t)}</span></div><div class="t">${esc(m.mensaje)}</div></div></div>`).join("")
-    : `<div class="vacio">La mesa aún no ha hablado.</div>`;
+  const f = filtro ? `&agente=eq.${encodeURIComponent(filtro)}` : "";
+  const filas = await q(`chat?select=*&order=id.desc&limit=250${f}`);
+  if (!reiniciar && filas.length && filas[0].id === ultimoId) return;
+  ultimoId = filas[0]?.id || 0;
+  const c = $("chat"), abajo = c.scrollTop + c.clientHeight >= c.scrollHeight - 40;
+  let html = "", prev = null;
+  for (const m of filas.slice().reverse()) {
+    const bloque = m.t.slice(0, 16);
+    if (bloque !== prev) { html += `<div class="sep-ciclo">Reunión de las ${horaCorta(m.t)} · ${new Date(m.t).toLocaleDateString("es-ES", {day:"numeric", month:"short"})}</div>`; prev = bloque; }
+    html += `<div class="msg${m.agente === "JEFE" ? " jefe" : ""}"><div class="av" style="${m.agente === "JEFE" ? "border-color:var(--laton)" : ""}">${INI[m.agente] || "?"}</div>
+      <div><div class="linea1"><b>${esc(m.agente)}</b>${horaCorta(m.t)}${m.simbolo ? `<span class="sim">${cripto(m.simbolo)}</span>` : ""}</div><p>${esc(m.mensaje)}</p></div></div>`;
+  }
+  c.innerHTML = html || `<div class="vacio">${filtro ? filtro + " aún no ha dicho nada." : "La mesa todavía no ha hablado."}</div>`;
   if (abajo || reiniciar) c.scrollTop = c.scrollHeight;
-  $("chat-sub").textContent = `en directo · últimos ${filas.length} mensajes`;
+  $("chat-sub").textContent = filtro ? `Solo ${filtro} · ${PAPEL[filtro].toLowerCase()}` : `En directo · últimos ${filas.length} mensajes`;
 }
 
+/* ---------- tablas ---------- */
 function pintarPosiciones(estado) {
-  const e = estado?.datos || {}, pos = e.posiciones || {}, pr = e.precios_pos || {};
-  const s = Object.keys(pos);
-  if (!s.length) { $("posiciones").innerHTML = `<div class="vacio">Sin posiciones abiertas. Todo en liquidez.</div>`; return; }
-  $("posiciones").innerHTML = `<table><thead><tr><th>Cripto</th><th class="r">Entrada</th><th class="r">Actual</th><th class="r">Stop</th><th class="r">Objetivo</th><th class="r">Resultado</th></tr></thead><tbody>` +
-    s.map(k => { const p = pos[k], a = pr[k] ?? p.ultimo, r = p.cantidad * a - p.coste;
-      return `<tr><td><b>${k.replace("USDT","")}</b><div class="nota" style="margin:0">${hora(p.t)}</div></td><td class="r num">${precio(p.entrada)}</td><td class="r num">${precio(a)}</td>
-        <td class="r num">${precio(p.stop)}${p.stop >= p.entrada ? " ✓" : ""}</td><td class="r num">${precio(p.objetivo)}</td>
-        <td class="r num ${clase(r)}">${(r>0?"+":"") + fmt(r)}<div class="nota" style="margin:0">${pct(100*r/p.coste)}</div></td></tr>`; }).join("") + `</tbody></table>
-        <div class="nota">✓ = stop subido a precio de entrada (ya no puede perder). El resultado incluye comisiones de entrada.</div>`;
+  const e = estado?.datos || {}, pos = e.posiciones || {}, pr = e.precios_pos || {}, k = Object.keys(pos);
+  if (!k.length) { $("posiciones").innerHTML = `<div class="vacio">Ninguna. Todo el capital está en liquidez.</div>`; return; }
+  $("posiciones").innerHTML = `<table><thead><tr><th>Cripto</th><th class="r">Entrada</th><th class="r">Ahora</th><th class="r">Stop</th><th class="r">Objetivo</th><th class="r">Resultado</th></tr></thead><tbody>` +
+    k.map(s => { const p = pos[s], a = pr[s] ?? p.ultimo, r = p.cantidad * a - p.coste, avance = Math.max(0, Math.min(1, (a - p.stop) / (p.objetivo - p.stop)));
+      return `<tr><td><b>${cripto(s)}</b><div class="nota" style="margin:0">desde ${horaCorta(p.t)}</div></td><td class="r cifra">${precio(p.entrada)}</td><td class="r cifra">${precio(a)}</td>
+        <td class="r cifra">${precio(p.stop)}${p.stop >= p.entrada ? '<div class="nota" style="margin:0">sin riesgo</div>' : ""}</td><td class="r cifra">${precio(p.objetivo)}</td>
+        <td class="r cifra ${clase(r)}">${signo(r, 2, "")}<div class="barra" title="Distancia recorrida del stop al objetivo"><i style="width:${(avance * 100).toFixed(0)}%"></i></div></td></tr>`; }).join("") + `</tbody></table>`;
 }
-
 function pintarOperaciones(ops) {
-  if (!ops.length) { $("operaciones").innerHTML = `<div class="vacio">Todavía no se ha cerrado ninguna operación.</div>`; return; }
-  $("operaciones").innerHTML = `<table><thead><tr><th>Cripto</th><th>Entrada</th><th>Salida</th><th class="r">Precio entrada</th><th class="r">Precio salida</th><th class="r">Importe</th><th class="r">Resultado</th><th class="r">R</th><th>Motivo</th></tr></thead><tbody>` +
-    ops.map(o => `<tr><td><b>${o.simbolo.replace("USDT","")}</b></td><td>${hora(o.entrada_t)}</td><td>${hora(o.salida_t)}</td>
-      <td class="r num">${precio(o.entrada)}</td><td class="r num">${precio(o.salida)}</td><td class="r num">${fmt(o.coste)}</td>
-      <td class="r num ${clase(o.resultado)}">${(o.resultado>0?"+":"") + fmt(o.resultado)} <span class="nota">(${pct(o.pct)})</span></td>
-      <td class="r num ${clase(o.r)}">${(o.r>0?"+":"") + fmt(o.r)}</td><td>${esc(o.motivo)}</td></tr>`).join("") + `</tbody></table>`;
+  if (!ops.length) { $("operaciones").innerHTML = `<div class="vacio">Aún no se ha cerrado ninguna operación.</div>`; return; }
+  $("operaciones").innerHTML = `<table><thead><tr><th>Cripto</th><th>Abierta</th><th>Cerrada</th><th class="r">Entrada</th><th class="r">Salida</th><th class="r">Importe</th><th class="r">Resultado</th><th class="r">En R</th><th>Motivo</th></tr></thead><tbody>` +
+    ops.map(o => `<tr><td><b>${cripto(o.simbolo)}</b></td><td>${hora(o.entrada_t)}</td><td>${hora(o.salida_t)}</td><td class="r cifra">${precio(o.entrada)}</td><td class="r cifra">${precio(o.salida)}</td>
+      <td class="r cifra">${num(o.coste)}</td><td class="r cifra ${clase(o.resultado)}">${signo(o.resultado, 2, "")} <span class="nota">${signo(o.pct)}</span></td>
+      <td class="r cifra ${clase(o.r)}">${signo(o.r, 2, "")}</td><td>${esc(o.motivo)}</td></tr>`).join("") + `</tbody></table>`;
 }
-
-function acierto(agente, p) {
+function acierto(a, p) {
   if (!["GANA","PIERDE"].includes(p.resultado)) return null;
-  const gana = p.resultado === "GANA";
-  if (agente === "ESCÉPTICO") { const v = p.esceptico?.veredicto; return v ? (v === "PASA") !== gana : null; }
-  if (agente === "JEFE") { const d = p.jefe?.decision; return d ? (d === "COMPRAR") === gana : null; }
-  if (agente === "NEWS" || agente === "SENTIMIENTO") { const x = (agente === "NEWS" ? p.news : p.sentimiento)?.puntuacion || 0; return x === 0 ? null : (x > 0) === gana; }
-  if (agente === "CHARTS") return gana;
+  const g = p.resultado === "GANA";
+  if (a === "ESCÉPTICO") { const v = p.esceptico?.veredicto; return v ? (v === "PASA") !== g : null; }
+  if (a === "JEFE") { const d = p.jefe?.decision; return d ? (d === "COMPRAR") === g : null; }
+  if (a === "NEWS" || a === "SENTIMIENTO") { const x = (a === "NEWS" ? p.news : p.sentimiento)?.puntuacion || 0; return x === 0 ? null : (x > 0) === g; }
+  if (a === "CHARTS") return g;
   return null;
 }
-
 function pintarAporte(props) {
-  const res = props.filter(p => ["GANA","PIERDE"].includes(p.resultado));
-  const pend = props.filter(p => !p.resultado).length;
-  if (!res.length) { $("aporte").innerHTML = `<div class="vacio">Aún no hay propuestas resueltas (${pend} en seguimiento). Hace falta tiempo: cada una se sigue hasta 48 h.</div>`; return; }
-  const filas = ["CHARTS","NEWS","SENTIMIENTO","ESCÉPTICO","JEFE"].map(a => {
-    const v = res.map(p => acierto(a, p)).filter(x => x !== null), ok = v.filter(Boolean).length;
-    const desc = {CHARTS:"el plan por sí solo gana", NEWS:"nota ≠ 0 acierta la dirección", SENTIMIENTO:"nota ≠ 0 acierta la dirección", "ESCÉPTICO":"PASA cuando perdía / ENTRA cuando ganaba", JEFE:"COMPRAR cuando ganaba / no comprar cuando perdía"}[a];
-    return `<tr><td><b>${a}</b><div class="nota" style="margin:0">${desc}</div></td><td class="r num">${v.length}</td><td class="r num">${v.length ? fmt(100*ok/v.length,0) + " %" : "—"}</td></tr>`;
-  }).join("");
-  const ej = res.filter(p => p.ejecutada), rEj = ej.reduce((a,p) => a + Number(p.r||0), 0), rTodas = res.reduce((a,p) => a + Number(p.r||0), 0);
-  $("aporte").innerHTML = `<table><thead><tr><th>Agente</th><th class="r">Opinó</th><th class="r">Acierto</th></tr></thead><tbody>${filas}</tbody></table>
-    <div class="nota">Resueltas: ${res.length} (${pend} en seguimiento). Media en R de lo que compró la mesa: <b class="${clase(rEj)}">${ej.length ? fmt(rEj/ej.length) : "—"}</b> · de todo lo debatido: <b class="${clase(rTodas)}">${fmt(rTodas/res.length)}</b>. Si lo comprado no supera a lo debatido, el filtro de la IA no está aportando.</div>`;
+  const res = props.filter(p => ["GANA","PIERDE"].includes(p.resultado)), pend = props.filter(p => !p.resultado).length;
+  if (!res.length) { $("aporte").innerHTML = `<div class="vacio">${pend ? `${pend} propuesta(s) en seguimiento.` : "Ninguna propuesta todavía."} Los porcentajes aparecen cuando se resuelvan (hasta 48 h).</div>`; return; }
+  const desc = {CHARTS:"el plan, por sí solo, gana", NEWS:"acierta la dirección cuando opina", SENTIMIENTO:"acierta la dirección cuando opina", "ESCÉPTICO":"frena lo que iba a perder", JEFE:"compra lo que gana, evita lo que pierde"};
+  $("aporte").innerHTML = `<table><thead><tr><th>Agente</th><th class="r">Casos</th><th class="r">Acierto</th></tr></thead><tbody>` +
+    ["CHARTS","NEWS","SENTIMIENTO","ESCÉPTICO","JEFE"].map(a => { const v = res.map(p => acierto(a, p)).filter(x => x !== null), ok = v.filter(Boolean).length, pc = v.length ? 100 * ok / v.length : null;
+      return `<tr><td><b>${a}</b><div class="nota" style="margin:0">${desc[a]}</div></td><td class="r cifra">${v.length}</td><td class="r cifra">${pc == null ? "—" : num(pc, 0) + " %"}${pc == null ? "" : `<div class="barra"><i style="width:${pc}%"></i></div>`}</td></tr>`; }).join("") + `</tbody></table>`;
+  const ej = res.filter(p => p.ejecutada), mR = a => a.length ? a.reduce((s, p) => s + Number(p.r || 0), 0) / a.length : null;
+  $("aporte").innerHTML += `<p class="nota">Resultado medio en R: <b class="${clase(mR(ej))}">${ej.length ? signo(mR(ej), 2, "") : "—"}</b> en lo que compró la mesa frente a <b class="${clase(mR(res))}">${signo(mR(res), 2, "")}</b> en todo lo debatido. Si lo comprado no supera a lo debatido, el filtro de la IA no está aportando. ${pend} en seguimiento.</p>`;
 }
-
 function pintarPropuestas(props) {
-  if (!props.length) { $("propuestas").innerHTML = `<div class="vacio">Aún no ha llegado ninguna candidata a debate. Con BTC bajista, RIESGO no deja ni debatir.</div>`; return; }
-  $("propuestas").innerHTML = `<table><thead><tr><th>Hora</th><th>Cripto</th><th class="r">B/R</th><th>News</th><th>Sentim.</th><th>Escéptico</th><th>Jefe</th><th>¿Comprada?</th><th>Qué pasó</th></tr></thead><tbody>` +
-    props.map(p => `<tr><td>${hora(p.t)}</td><td><b>${p.simbolo.replace("USDT","")}</b><div class="nota" style="margin:0">${esc(p.motivo_scout)}</div></td>
-      <td class="r num">${fmt(p.rr)}</td><td class="num">${p.news?.puntuacion > 0 ? "+" : ""}${p.news?.puntuacion ?? "—"}</td><td class="num">${p.sentimiento?.puntuacion > 0 ? "+" : ""}${p.sentimiento?.puntuacion ?? "—"}</td>
-      <td>${esc(p.esceptico?.veredicto || "—")}</td><td title="${esc(p.jefe?.frase)}">${esc(p.jefe?.decision || "—")}</td><td>${p.ejecutada ? "Sí" : "No"}</td>
-      <td class="${p.resultado === "GANA" ? "up" : p.resultado === "PIERDE" ? "down" : ""}">${p.resultado ? `${p.resultado} (${(p.r>0?"+":"") + fmt(p.r)}R)` : "en seguimiento"}</td></tr>`).join("") + `</tbody></table>`;
+  if (!props.length) { $("propuestas").innerHTML = `<div class="vacio">Ninguna candidata ha llegado aún a debate. Primero tiene que pasar los filtros de CHARTS y RIESGO.</div>`; return; }
+  const nota = x => x == null ? "—" : `<span class="${clase(x)}">${x > 0 ? "+" : ""}${x}</span>`;
+  $("propuestas").innerHTML = `<table><thead><tr><th>Cuándo</th><th>Cripto</th><th class="r">B/R neto</th><th class="r">News</th><th class="r">Redes</th><th>Escéptico</th><th>Jefe</th><th>Compra</th><th>Qué pasó</th></tr></thead><tbody>` +
+    props.map(p => `<tr><td>${hora(p.t)}</td><td><b>${cripto(p.simbolo)}</b><div class="nota" style="margin:0">${esc(p.motivo_scout)}</div></td><td class="r cifra">${num(p.rr)}</td>
+      <td class="r cifra">${nota(p.news?.puntuacion)}</td><td class="r cifra">${nota(p.sentimiento?.puntuacion)}</td><td>${esc(p.esceptico?.veredicto || "—")}</td>
+      <td title="${esc(p.jefe?.frase)}">${esc(p.jefe?.decision || "—")}</td>
+      <td>${p.ejecutada ? '<span class="etiqueta si">Sí</span>' : p.observacion ? '<span class="etiqueta obs" title="No se podía comprar: solo se observó">Observada</span>' : '<span class="etiqueta">No</span>'}</td>
+      <td>${p.resultado ? `<span class="etiqueta ${p.resultado === "GANA" ? "si" : p.resultado === "PIERDE" ? "no" : ""}">${p.resultado === "GANA" ? "Ganaba" : p.resultado === "PIERDE" ? "Perdía" : "Neutra"} ${signo(p.r, 1, "R")}</span>` : '<span class="nota">en seguimiento</span>'}</td></tr>`).join("") + `</tbody></table>`;
 }
 
-// ---- gráfica: dos series indexadas a la misma base (mismo eje), crosshair + tooltip ----
+/* ---------- gráfica: mismo eje, base 1.000 ---------- */
 function pintarGrafica() {
-  const svg = $("svg"), W = svg.clientWidth || 900, Hh = 300, m = {l:64, r:96, t:12, b:28};
-  let datos = curva;
-  if (rangoH && datos.length) { const lim = new Date(datos.at(-1).t) - rangoH * 3600e3; datos = datos.filter(p => new Date(p.t) >= lim); }
-  if (datos.length < 2) { svg.innerHTML = `<text x="16" y="40" fill="#8e8d85" font-size="13">La gráfica aparecerá cuando haya al menos dos ciclos de la mesa.</text>`; return; }
-  const xs = datos.map(p => +new Date(p.t)), vals = datos.flatMap(p => [p.valor, p.btc ?? p.valor]);
-  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = Math.max((hi - lo) * 0.12, SALDO_INICIAL * 0.004); lo -= pad; hi += pad;
-  const X = t => m.l + (t - xs[0]) / (xs.at(-1) - xs[0] || 1) * (W - m.l - m.r);
-  const Y = v => m.t + (hi - v) / (hi - lo) * (Hh - m.t - m.b);
-  const ticks = 4, g = [];
-  for (let i = 0; i <= ticks; i++) { const v = lo + (hi - lo) * i / ticks; g.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2e2d2b" stroke-width="1"/><text x="${m.l - 8}" y="${Y(v) + 4}" fill="#8e8d85" font-size="11" text-anchor="end">${fmt(v, 0)}</text>`); }
-  const nx = Math.min(6, datos.length);
-  for (let i = 0; i < nx; i++) { const t = xs[0] + (xs.at(-1) - xs[0]) * i / (nx - 1 || 1); g.push(`<text x="${X(t)}" y="${Hh - 8}" fill="#8e8d85" font-size="11" text-anchor="middle">${hora(t)}</text>`); }
-  const ruta = k => datos.map((p, i) => `${i ? "L" : "M"}${X(xs[i]).toFixed(1)},${Y(p[k] ?? p.valor).toFixed(1)}`).join("");
-  const u = datos.at(-1), yb = Y(SALDO_INICIAL);
-  let ly1 = Y(u.valor), ly2 = Y(u.btc ?? u.valor); if (Math.abs(ly1 - ly2) < 14) { const mid = (ly1 + ly2) / 2; ly1 = mid + (ly1 <= ly2 ? -8 : 8); ly2 = mid + (ly1 <= ly2 ? 8 : -8); }
-  svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`);
-  svg.innerHTML = g.join("") +
-    `<line x1="${m.l}" x2="${W - m.r}" y1="${yb}" y2="${yb}" stroke="#4a4945" stroke-dasharray="3 4" stroke-width="1"/>` +
-    `<path d="${ruta("btc")}" fill="none" stroke="var(--series-2)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` +
-    `<path d="${ruta("valor")}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` +
-    `<text x="${W - m.r + 8}" y="${ly1 + 4}" fill="#f0efec" font-size="11.5">Mesa ${fmt(u.valor, 0)}</text>` +
-    `<text x="${W - m.r + 8}" y="${ly2 + 4}" fill="#c3c2b7" font-size="11.5">BTC ${fmt(u.btc, 0)}</text>` +
-    `<line id="cruz" y1="${m.t}" y2="${Hh - m.b}" stroke="#6b6a64" stroke-width="1" visibility="hidden"/>` +
-    `<circle id="c1" r="4" fill="var(--series-1)" stroke="#1a1a19" stroke-width="2" visibility="hidden"/><circle id="c2" r="4" fill="var(--series-2)" stroke="#1a1a19" stroke-width="2" visibility="hidden"/>` +
-    `<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${Hh - m.t - m.b}" fill="transparent" id="zona"/>`;
+  const svg = $("svg"), W = svg.clientWidth || 900, H = 280, m = {l:58, r:104, t:14, b:28};
+  let d = curva;
+  if (rangoH && d.length) { const lim = new Date(d.at(-1).t) - rangoH * 3600e3; d = d.filter(p => new Date(p.t) >= lim); }
+  if (d.length < 2) { svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = `<text x="${m.l}" y="60" fill="#7f93b0" font-size="13" font-family="IBM Plex Sans">La línea aparece a partir de la segunda reunión de la mesa.</text>`; return; }
+  const xs = d.map(p => +new Date(p.t)), vals = d.flatMap(p => [p.valor, p.btc ?? p.valor, SALDO_INICIAL]);
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = Math.max((hi - lo) * .15, SALDO_INICIAL * .004); lo -= pad; hi += pad;
+  const X = t => m.l + (t - xs[0]) / (xs.at(-1) - xs[0] || 1) * (W - m.l - m.r), Y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+  let g = "";
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4; g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1d2f4b"/><text x="${m.l - 8}" y="${Y(v) + 4}" fill="#7f93b0" font-size="11" text-anchor="end" font-family="IBM Plex Sans Condensed">${num(v, 0)}</text>`; }
+  const n = Math.min(6, d.length); for (let i = 0; i < n; i++) { const t = xs[0] + (xs.at(-1) - xs[0]) * i / (n - 1 || 1); g += `<text x="${X(t)}" y="${H - 8}" fill="#7f93b0" font-size="11" text-anchor="middle" font-family="IBM Plex Sans">${hora(t)}</text>`; }
+  const ruta = k => d.map((p, i) => `${i ? "L" : "M"}${X(xs[i]).toFixed(1)},${Y(p[k] ?? p.valor).toFixed(1)}`).join("");
+  const u = d.at(-1); let y1 = Y(u.valor), y2 = Y(u.btc ?? u.valor); if (Math.abs(y1 - y2) < 16) { const mid = (y1 + y2) / 2, arr = u.valor >= (u.btc ?? 0); y1 = mid + (arr ? -9 : 9); y2 = mid + (arr ? 9 : -9); }
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = g + `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(SALDO_INICIAL)}" y2="${Y(SALDO_INICIAL)}" stroke="#3a5179" stroke-dasharray="3 5"/>
+    <path d="${ruta("btc")}" fill="none" stroke="#3987e5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="${ruta("valor")}" fill="none" stroke="#c98500" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="${W - m.r + 10}" y="${y1 + 4}" fill="#e9eef6" font-size="12" font-family="IBM Plex Sans">Mesa ${num(u.valor, 0)}</text>
+    <text x="${W - m.r + 10}" y="${y2 + 4}" fill="#b4c2d6" font-size="12" font-family="IBM Plex Sans">BTC ${num(u.btc, 0)}</text>
+    <line id="cruz" y1="${m.t}" y2="${H - m.b}" stroke="#4d6690" visibility="hidden"/>
+    <circle id="c1" r="4.5" fill="#c98500" stroke="#132036" stroke-width="2" visibility="hidden"/><circle id="c2" r="4.5" fill="#3987e5" stroke="#132036" stroke-width="2" visibility="hidden"/>
+    <rect id="zona" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/>`;
   const tip = $("tip"), zona = svg.querySelector("#zona");
   zona.onmousemove = ev => {
     const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width;
-    let i = 0, best = 1e18; xs.forEach((t, k) => { const d = Math.abs(X(t) - x); if (d < best) { best = d; i = k; } });
-    const p = datos[i], cx = X(xs[i]);
-    svg.querySelector("#cruz").setAttribute("x1", cx); svg.querySelector("#cruz").setAttribute("x2", cx); svg.querySelector("#cruz").setAttribute("visibility", "visible");
+    let i = 0, best = 1e18; xs.forEach((t, k) => { const dd = Math.abs(X(t) - x); if (dd < best) { best = dd; i = k; } });
+    const p = d[i], cx = X(xs[i]);
+    for (const [id, a, b] of [["cruz","x1",cx],["cruz","x2",cx]]) svg.querySelector("#" + id).setAttribute(a, b);
+    svg.querySelector("#cruz").setAttribute("visibility", "visible");
     for (const [id, k] of [["c1","valor"],["c2","btc"]]) { const c = svg.querySelector("#" + id); c.setAttribute("cx", cx); c.setAttribute("cy", Y(p[k] ?? p.valor)); c.setAttribute("visibility", "visible"); }
     const rm = (p.valor / SALDO_INICIAL - 1) * 100, rb = ((p.btc ?? p.valor) / SALDO_INICIAL - 1) * 100;
-    tip.innerHTML = `<div style="margin-bottom:4px">${hora(p.t)}</div><div><span class="sw" style="background:var(--series-1)"></span>Mesa <b class="num">${usdt(p.valor)}</b> <span class="${clase(rm)}">${pct(rm)}</span></div>
-      <div><span class="sw" style="background:var(--series-2)"></span>BTC <b class="num">${usdt(p.btc)}</b> <span class="${clase(rb)}">${pct(rb)}</span></div>`;
-    tip.style.display = "block";
-    const px = cx * r.width / W; tip.style.left = Math.min(px + 14, r.width - 200) + "px"; tip.style.top = "10px";
+    tip.innerHTML = `<div style="margin-bottom:4px">${hora(p.t)}</div><div><span class="sw" style="background:#c98500"></span>Mesa <b class="cifra">${num(p.valor)}</b> <span class="${clase(rm)}">${signo(rm)}</span></div><div><span class="sw" style="background:#3987e5"></span>BTC <b class="cifra">${num(p.btc)}</b> <span class="${clase(rb)}">${signo(rb)}</span></div>`;
+    tip.style.display = "block"; const px = cx * r.width / W; tip.style.left = Math.min(px + 14, r.width - 210) + "px"; tip.style.top = "8px";
   };
   zona.onmouseleave = () => { tip.style.display = "none"; ["cruz","c1","c2"].forEach(id => svg.querySelector("#" + id).setAttribute("visibility", "hidden")); };
 }
-
-$("rangos").querySelectorAll("button").forEach(b => b.onclick = () => {
-  rangoH = +b.dataset.h; $("rangos").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); pintarGrafica();
-});
+$("rangos").querySelectorAll("button").forEach(b => b.onclick = () => { rangoH = +b.dataset.h; $("rangos").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); pintarGrafica(); });
 window.addEventListener("resize", () => pintarGrafica());
 
 async function refrescar() {
   try {
-    const [estado, agentes, ops, props, cv] = await Promise.all([
+    const [estado, agentes, ops, props, cv, chatReciente] = await Promise.all([
       q("estado?id=eq.1&select=*").then(r => r[0]),
       q("agentes?select=*&order=orden"),
       q("operaciones?select=*&order=id.desc&limit=300"),
-      q("propuestas?select=id,t,simbolo,rr,motivo_scout,news,sentimiento,esceptico,jefe,ejecutada,resultado,r&order=id.desc&limit=300"),
+      q("propuestas?select=id,t,simbolo,rr,motivo_scout,news,sentimiento,esceptico,jefe,ejecutada,observacion,resultado,r&order=id.desc&limit=300"),
       q("curva?select=t,valor,btc&order=t.asc&limit=5000"),
+      q("chat?select=t,agente,mensaje,simbolo&order=id.desc&limit=60"),
     ]);
     curva = cv.map(p => ({t: p.t, valor: +p.valor, btc: p.btc == null ? null : +p.btc}));
-    pintarKPIs(estado, ops); pintarAgentes(agentes); pintarPosiciones(estado);
+    chatCache = chatReciente;
+    pintarBalance(estado, ops, chatReciente); pintarMesa(agentes, chatReciente); pintarPosiciones(estado);
     pintarOperaciones(ops); pintarAporte(props); pintarPropuestas(props); pintarGrafica();
     await cargarChat(false);
     $("error").style.display = "none";
   } catch (e) {
-    $("error").textContent = "No se pudo leer la base de datos: " + e.message + ". Se reintenta en 30 s.";
+    $("error").textContent = `No se pudieron leer los datos de la mesa: ${e.message}. Se reintenta en 30 segundos.`;
     $("error").style.display = "block";
   }
 }
