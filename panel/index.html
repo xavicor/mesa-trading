@@ -142,7 +142,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 clamp(16px,3vw,32px) 32px;color:
 
   <section class="escena" aria-label="La mesa de agentes">
     <div class="sala" id="sala">
-      <svg id="mesa" viewBox="0 0 800 470" role="img" aria-label="Mesa ovalada con los ocho agentes y su estado"></svg>
+      <svg id="mesa" viewBox="0 0 800 520" role="img" aria-label="Mesa ovalada con los ocho agentes y su estado"></svg>
       <div class="bocadillo" id="bocadillo"></div>
       <div class="pista">Pulsa un agente para ver solo lo que dice en el chat</div>
     </div>
@@ -227,16 +227,16 @@ const AGENTES = ["SCOUT","CHARTS","NEWS","SENTIMIENTO","ESCÉPTICO","RIESGO","JE
 const INI = {SCOUT:"SC",CHARTS:"CH",NEWS:"NW",SENTIMIENTO:"SE","ESCÉPTICO":"ES",RIESGO:"RI",JEFE:"JF","EJECUCIÓN":"EX",SISTEMA:"!"};
 const PAPEL = {SCOUT:"Busca oportunidades",CHARTS:"Lee el gráfico",NEWS:"Lee las noticias",SENTIMIENTO:"Escucha las redes","ESCÉPTICO":"Lleva la contraria",RIESGO:"Protege el capital",JEFE:"Decide","EJECUCIÓN":"Opera y vigila"};
 // asientos alrededor de la mesa: el jefe preside, el escéptico enfrente
-const ASIENTOS = {JEFE:[400,52],SCOUT:[612,92],CHARTS:[728,232],NEWS:[612,372],"ESCÉPTICO":[400,414],SENTIMIENTO:[188,372],RIESGO:[72,232],"EJECUCIÓN":[188,92]};
+const ASIENTOS = {JEFE:[400,82],SCOUT:[612,118],CHARTS:[728,258],NEWS:[612,398],"ESCÉPTICO":[400,436],SENTIMIENTO:[188,398],RIESGO:[72,258],"EJECUCIÓN":[188,118]};
 const TONO = e => /compr|ok|propone|vigilando|activo/.test(e) ? "e-ok" : /veto|alerta|pasa|vend|error/.test(e) ? "e-mal" : /esperar|descarta|buscando/.test(e) ? "e-aviso" : "e-neutro";
 
 let filtro = null, rangoH = 0, curva = [], ultimoId = 0, agentesCache = [];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const num = (x, d=2) => x == null || isNaN(x) ? "—" : Number(x).toLocaleString("es-ES", {minimumFractionDigits:d, maximumFractionDigits:d});
+const num = (x, d=2) => x == null || isNaN(x) ? "—" : Number(x).toLocaleString("es-ES", {minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:"always"});
 const signo = (x, d=2, suf=" %") => x == null || isNaN(x) ? "—" : (x > 0 ? "+" : x < 0 ? "−" : "") + num(Math.abs(x), d) + suf;
 const clase = x => x > 0 ? "up" : x < 0 ? "down" : "";
-const precio = x => x == null ? "—" : Number(x).toLocaleString("es-ES", {maximumSignificantDigits:6});
+const precio = x => x == null ? "—" : Number(x).toLocaleString("es-ES", {maximumSignificantDigits:6, useGrouping:"always"});
 const hora = t => new Date(t).toLocaleString("es-ES", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"});
 const horaCorta = t => new Date(t).toLocaleTimeString("es-ES", {hour:"2-digit", minute:"2-digit"});
 const cripto = s => (s || "").replace(/USDT$/, "");
@@ -255,22 +255,22 @@ function pintarMesa(agentes, chatReciente) {
   const hablaron = new Set(chatReciente.filter(m => m.t >= ultimoCiclo.slice(0, 16)).map(m => m.agente));
   const ultimoJefe = chatReciente.find(m => m.agente === "JEFE");
   let s = `<defs><radialGradient id="pano" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#1d3354"/><stop offset="1" stop-color="#14243d"/></radialGradient></defs>
-    <ellipse cx="400" cy="232" rx="268" ry="128" fill="url(#pano)" stroke="#c98500" stroke-opacity=".55" stroke-width="2"/>
-    <ellipse cx="400" cy="232" rx="244" ry="108" fill="none" stroke="#2e4770" stroke-dasharray="2 6"/>`;
+    <ellipse cx="400" cy="258" rx="268" ry="128" fill="url(#pano)" stroke="#c98500" stroke-opacity=".55" stroke-width="2"/>
+    <ellipse cx="400" cy="258" rx="244" ry="108" fill="none" stroke="#2e4770" stroke-dasharray="2 6"/>`;
   const tarjetaCentro = ultimoJefe ? cripto(ultimoJefe.simbolo) || "Mesa" : "Mesa";
-  s += `<text class="centro-titulo" x="400" y="210">${esc(tarjetaCentro === "Mesa" ? "La mesa está reunida" : "Último debate: " + tarjetaCentro)}</text>`;
+  s += `<text class="centro-titulo" x="400" y="236">${esc(tarjetaCentro === "Mesa" ? "La mesa está reunida" : "Último debate: " + tarjetaCentro)}</text>`;
   const resumen = ultimoJefe ? ultimoJefe.mensaje.replace(/^[A-Z0-9]+:\s*/, "") : "Esperando la primera candidata.";
-  partirTexto(resumen, 46).slice(0, 3).forEach((l, i) => s += `<text class="centro-texto" x="400" y="${236 + i * 18}">${esc(l)}</text>`);
+  partirTexto(resumen, 46).slice(0, 3).forEach((l, i) => s += `<text class="centro-texto" x="400" y="${262 + i * 18}">${esc(l)}</text>`);
   for (const a of AGENTES) {
     const [x, y] = ASIENTOS[a], f = por[a] || {}, est = (f.estado || "en espera").toLowerCase();
-    const arriba = y < 232;
+    const arriba = y < 258;
     s += `<g class="asiento${filtro === a ? " sel" : ""}${hablaron.has(a) ? " habla" : ""}" data-a="${a}" tabindex="0" role="button" aria-label="${a}: ${esc(est)}. ${esc(f.mensaje || "")}">
       <circle class="onda" cx="${x}" cy="${y}" r="27"/>
       <circle class="aro" cx="${x}" cy="${y}" r="27"/>
       <text class="ini" x="${x}" y="${y}">${INI[a]}</text>
       <circle class="luzasiento ${TONO(est)}" cx="${x + 20}" cy="${y - 20}" r="6"/>
       <text class="nom" x="${x}" y="${arriba ? y - 38 : y + 45}">${a === "EJECUCIÓN" ? "EJECUCIÓN" : a}</text>
-      <text class="est" x="${x}" y="${arriba ? y - 52 + 0 : y + 60}" ${arriba ? 'dy="-1"' : ""}>${esc(est)}</text></g>`;
+      <text class="est" x="${x}" y="${arriba ? y - 53 : y + 60}">${esc(est)}</text></g>`;
   }
   const svg = $("mesa"); svg.innerHTML = s;
   const boc = $("bocadillo"), sala = $("sala");
@@ -280,10 +280,10 @@ function pintarMesa(agentes, chatReciente) {
       const f = (agentesCache.find(x => x.nombre === a)) || {};
       boc.innerHTML = `<b>${a} · ${PAPEL[a]}</b>${esc(f.mensaje || "Sin mensajes todavía.")}`;
       const r = sala.getBoundingClientRect(), [x, y] = ASIENTOS[a];
-      const px = x / 800 * (r.width - 20) + 10, py = y / 470 * (r.height - 20) + 10;
+      const px = x / 800 * (r.width - 20) + 10, py = y / 520 * (r.height - 20) + 10;
       boc.style.display = "block";
       boc.style.left = Math.max(8, Math.min(px - 150, r.width - 310)) + "px";
-      boc.style.top = (y < 232 ? py + 36 : Math.max(8, py - boc.offsetHeight - 36)) + "px";
+      boc.style.top = (y < 258 ? py + 36 : Math.max(8, py - boc.offsetHeight - 36)) + "px";
     };
     g.addEventListener("mouseenter", mostrar); g.addEventListener("focus", mostrar);
     g.addEventListener("mouseleave", () => boc.style.display = "none"); g.addEventListener("blur", () => boc.style.display = "none");
