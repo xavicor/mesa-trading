@@ -3,16 +3,30 @@
 Las claves secretas NUNCA se escriben en el código: llegan por variables de entorno
 (en GitHub Actions, desde los "secrets" del repositorio).
 """
-import os
+import os, re
+
+
+def _limpiar_clave(valor, prefijo):
+    """Al pegar una clave a veces se cuelan espacios, saltos de línea o texto alrededor.
+    Si aparece el prefijo conocido, nos quedamos solo con la clave; si no, quitamos espacios."""
+    valor = valor or ""
+    m = re.search(re.escape(prefijo) + r"[A-Za-z0-9_\-\.]+", valor)
+    return m.group(0) if m else re.sub(r"\s+", "", valor)
+
+
+def diagnostico_clave(valor):
+    """Describe una clave SIN revelarla (para los registros)."""
+    return (f"longitud {len(valor)}, prefijo '{valor[:10]}', solo ASCII: {valor.isascii()}, "
+            f"espacios: {any(c.isspace() for c in valor)}")
 
 # --- Conexiones (las públicas pueden ir aquí; las secretas, solo por entorno) ---
 SUPABASE_URL = os.getenv("SUPABASE_URL", "https://kjnsxmhjupvywhxmcutt.supabase.co")
-SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY", "").strip()  # strip: al pegar se cuelan espacios
+SUPABASE_SECRET_KEY = _limpiar_clave(os.getenv("SUPABASE_SECRET_KEY"), "sb_secret_")
 ALMACEN_LOCAL = os.getenv("MESA_ALMACEN_LOCAL", "")  # carpeta para guardar en JSON (pruebas)
 
 # IA: "xai", "anthropic" o "ninguna" (modo reglas). Si hay clave de xAI se usa xAI.
-XAI_API_KEY = os.getenv("XAI_API_KEY", "").strip()
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
+XAI_API_KEY = _limpiar_clave(os.getenv("XAI_API_KEY"), "xai-")
+ANTHROPIC_API_KEY = _limpiar_clave(os.getenv("ANTHROPIC_API_KEY"), "sk-ant-")
 IA_PROVEEDOR = os.getenv("IA_PROVEEDOR") or ("xai" if XAI_API_KEY else "anthropic" if ANTHROPIC_API_KEY else "ninguna")
 XAI_MODELO = os.getenv("XAI_MODELO", "grok-4.3")
 ANTHROPIC_MODELO = os.getenv("ANTHROPIC_MODELO", "claude-haiku-5-5")

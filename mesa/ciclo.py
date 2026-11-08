@@ -191,6 +191,8 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
 
 if __name__ == "__main__":
     inicio = time.time()
+    print("Clave Supabase:", config.diagnostico_clave(config.SUPABASE_SECRET_KEY))
+    print("Clave IA:", config.IA_PROVEEDOR, config.diagnostico_clave(config.XAI_API_KEY or config.ANTHROPIC_API_KEY))
     ejecutar()
     print(f"Hecho en {time.time() - inicio:.1f} s")
     sys.exit(0)
