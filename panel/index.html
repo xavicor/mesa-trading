@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesa de Trading · Simulación</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231a1a19'/><path d='M6 22l6-7 5 4 9-11' stroke='%233987e5' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#111110; --surface-1:#1a1a19; --surface-2:#222220; --line:#2e2d2b;
+  --text-primary:#f0efec; --text-secondary:#c3c2b7; --text-muted:#8e8d85;
+  --series-1:#3987e5; --series-2:#d95926;
+  --good:#2fa66b; --bad:#e66767; --warn:#c98500;
+  --radius:12px;
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text-primary);font-size:14px;line-height:1.45}
+.num{font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 24px;border-bottom:1px solid var(--line);background:var(--surface-1);position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px}
+.pill{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--text-secondary);white-space:nowrap}
+.pill.sim{border-color:#5a4a1a;color:#e0b552;background:#2a2312}
+.pill .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--text-muted)}
+.pill.vivo .dot{background:var(--good)} .pill.parado .dot{background:var(--bad)}
+header .der{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+main{max-width:1400px;margin:0 auto;padding:20px 24px 60px;display:grid;gap:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--surface-1);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.kpi .et{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px}
+.kpi .v{font-size:24px;font-weight:650;margin-top:4px}
+.kpi .s{font-size:12px;color:var(--text-secondary);margin-top:2px}
+.up{color:var(--good)} .down{color:var(--bad)}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;min-width:0}
+.card h2{font-size:14px;margin:0 0 12px;font-weight:650;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:10px}
+.card h2 .sub{font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-muted);font-size:12px}
+.fila{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px}
+@media (max-width:1000px){.fila{grid-template-columns:1fr}}
+.agentes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.ag{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px;min-height:118px}
+.ag .cab{display:flex;align-items:center;gap:8px}
+.ag .ini{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12px;background:#2b2a27;color:var(--text-primary);border:1px solid var(--line)}
+.ag .nom{font-weight:650;font-size:13px}
+.ag .tipo{font-size:11px;color:var(--text-muted)}
+.ag .est{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:999px;background:#2b2a27;color:var(--text-secondary);white-space:nowrap}
+.est.ok,.est.compró,.est.comprar,.est.propone{background:#163525;color:#7fd6a6}
+.est.veto,.est.alerta,.est.pasa,.est.pasar,.est.vendió{background:#3a1c1c;color:#f0a0a0}
+.est.esperar,.est.vigilando,.est.descarta{background:#3a2e12;color:#e8c26a}
+.ag .msg{font-size:12.5px;color:var(--text-secondary);overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+.ag .hora{font-size:11px;color:var(--text-muted);margin-top:auto}
+.chat{height:520px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px}
+.m{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.m .ini{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-weight:700;font-size:11px;background:#2b2a27;border:1px solid var(--line)}
+.m .b{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.m .q{font-size:11.5px;color:var(--text-muted);display:flex;gap:8px}
+.m .q b{color:var(--text-primary);font-weight:650}
+.m .t{font-size:13px;color:var(--text-secondary);margin-top:2px;white-space:pre-wrap}
+.filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.filtros button{background:var(--surface-2);border:1px solid var(--line);color:var(--text-secondary);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+.filtros button.on{background:#20324a;border-color:#2f5a8f;color:#cfe2fb}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid #262523;color:var(--text-secondary);vertical-align:top}
+td.r,th.r{text-align:right}
+.vacio{color:var(--text-muted);font-size:13px;padding:14px 4px}
+.tabla-scroll{overflow:auto;max-height:420px}
+.leyenda{display:flex;gap:16px;font-size:12px;color:var(--text-secondary);margin-bottom:6px;flex-wrap:wrap}
+.leyenda i{display:inline-block;width:14px;height:2px;vertical-align:4px;margin-right:6px;border-radius:2px}
+#grafica{position:relative}
+#grafica svg{display:block;width:100%;height:300px}
+.tip{position:absolute;pointer-events:none;background:#0d0d0c;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--text-secondary);display:none;min-width:170px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.tip b{color:var(--text-primary)}
+.tip .sw{display:inline-block;width:10px;height:2px;margin-right:6px;vertical-align:3px}
+.rangos{margin-left:auto;display:flex;gap:4px}
+.rangos button{background:transparent;border:1px solid var(--line);color:var(--text-muted);border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer}
+.rangos button.on{color:var(--text-primary);border-color:#4a4945}
+.nota{font-size:12px;color:var(--text-muted);margin-top:8px}
+footer{max-width:1400px;margin:0 auto;padding:0 24px 30px;color:var(--text-muted);font-size:12px}
+.err{background:#3a1c1c;border:1px solid #5a2a2a;color:#f0a0a0;padding:10px 14px;border-radius:10px;display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mesa de Trading</h1>
+  <span class="pill sim">SIMULACIÓN · dinero ficticio</span>
+  <div class="der">
+    <span class="pill" id="p-estado"><span class="dot"></span><span>conectando…</span></span>
+    <span class="pill" id="p-modo">—</span>
+    <span class="pill" id="p-ia">—</span>
+  </div>
+</header>
+
+<main>
+  <div class="err" id="error"></div>
+
+  <section class="kpis" aria-label="Resumen">
+    <div class="kpi"><div class="et">Valor de la cartera</div><div class="v num" id="k-valor">—</div><div class="s num" id="k-valor-s">—</div></div>
+    <div class="kpi"><div class="et">Mantener BTC</div><div class="v num" id="k-btc">—</div><div class="s num" id="k-btc-s">—</div></div>
+    <div class="kpi"><div class="et">Mesa vs BTC</div><div class="v num" id="k-alfa">—</div><div class="s">diferencia de rentabilidad</div></div>
+    <div class="kpi"><div class="et">Operaciones cerradas</div><div class="v num" id="k-ops">—</div><div class="s num" id="k-ops-s">—</div></div>
+    <div class="kpi"><div class="et">Caída máxima</div><div class="v num" id="k-dd">—</div><div class="s">desde el máximo de la cartera</div></div>
+    <div class="kpi"><div class="et">Liquidez</div><div class="v num" id="k-cash">—</div><div class="s num" id="k-cash-s">—</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Evolución <span class="sub">cartera de la mesa frente a comprar BTC el primer día y no tocarlo</span>
+      <div class="rangos" id="rangos"><button data-h="24">24 h</button><button data-h="72">3 d</button><button data-h="0" class="on">Todo</button></div>
+    </h2>
+    <div class="leyenda"><span><i style="background:var(--series-1)"></i>Mesa de agentes</span><span><i style="background:var(--series-2)"></i>Mantener BTC</span></div>
+    <div id="grafica"><svg id="svg" role="img" aria-label="Valor de la cartera y de mantener BTC a lo largo del tiempo"></svg><div class="tip" id="tip"></div></div>
+  </section>
+
+  <section class="card">
+    <h2>La mesa <span class="sub">estado y último mensaje de cada agente</span></h2>
+    <div class="agentes" id="agentes"></div>
+  </section>
+
+  <div class="fila">
+    <section class="card">
+      <h2>Chat de la mesa <span class="sub" id="chat-sub">en directo</span></h2>
+      <div class="filtros" id="filtros"></div>
+      <div class="chat" id="chat"></div>
+    </section>
+    <div style="display:grid;gap:18px;align-content:start;min-width:0">
+      <section class="card">
+        <h2>Posiciones abiertas</h2>
+        <div id="posiciones"></div>
+      </section>
+      <section class="card">
+        <h2>¿Qué aporta cada agente? <span class="sub">sobre propuestas ya resueltas</span></h2>
+        <div id="aporte"></div>
+        <div class="nota">Cada candidata debatida se sigue durante 48 h con el plan de CHARTS (aunque no se comprara): GANA si toca antes el objetivo, PIERDE si toca antes el stop. Acierta el ESCÉPTICO si dijo PASA y perdía; el JEFE si dijo COMPRAR y ganaba (o no lo dijo y perdía).</div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>Historial de operaciones</h2>
+    <div class="tabla-scroll" id="operaciones"></div>
+  </section>
+
+  <section class="card">
+    <h2>Propuestas debatidas <span class="sub">todo lo que llegó a la mesa, se comprara o no</span></h2>
+    <div class="tabla-scroll" id="propuestas"></div>
+  </section>
+</main>
+<footer id="pie">Los datos se actualizan solos cada 30 s. La mesa se reúne cada 15 min.</footer>
+
+<script>
+const SUPABASE_URL = "https://kjnsxmhjupvywhxmcutt.supabase.co";
+const SUPABASE_CLAVE_PUBLICA = "sb_publishable_wtKjgj0HYoCEya6s9f18gQ_25rTmCbr";
+const SALDO_INICIAL = 1000;
+const AGENTES = ["SCOUT","CHARTS","NEWS","SENTIMIENTO","ESCÉPTICO","RIESGO","JEFE","EJECUCIÓN"];
+const INI = {SCOUT:"SC",CHARTS:"CH",NEWS:"NW",SENTIMIENTO:"SE","ESCÉPTICO":"ES",RIESGO:"RI",JEFE:"JF","EJECUCIÓN":"EX"};
+const TIPO = {SCOUT:"reglas",CHARTS:"reglas",NEWS:"IA",SENTIMIENTO:"IA","ESCÉPTICO":"IA",RIESGO:"reglas · veto",JEFE:"IA · decide","EJECUCIÓN":"reglas"};
+
+let filtroAgente = null, rangoH = 0, curva = [], ultimoChatId = 0;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = (x, d=2) => x == null || isNaN(x) ? "—" : Number(x).toLocaleString("es-ES", {minimumFractionDigits:d, maximumFractionDigits:d});
+const usdt = (x, d=2) => fmt(x, d) + " USDT";
+const pct = (x, d=2) => x == null || isNaN(x) ? "—" : (x > 0 ? "+" : "") + fmt(x, d) + " %";
+const clase = x => x > 0 ? "up" : x < 0 ? "down" : "";
+const precio = x => x == null ? "—" : Number(x).toLocaleString("es-ES", {maximumSignificantDigits:6});
+const hora = t => new Date(t).toLocaleString("es-ES", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"});
+const haceMin = t => Math.round((Date.now() - new Date(t)) / 60000);
+
+async function q(ruta) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${ruta}`, {headers: {apikey: SUPABASE_CLAVE_PUBLICA}});
+  if (!r.ok) throw new Error(`${ruta.split("?")[0]}: ${r.status}`);
+  return r.json();
+}
+
+function pintarKPIs(estado, ops) {
+  const e = estado?.datos || {};
+  const valor = e.valor ?? SALDO_INICIAL;
+  const ult = curva.at(-1);
+  const btc = ult?.btc ?? SALDO_INICIAL;
+  const rMesa = (valor / SALDO_INICIAL - 1) * 100, rBtc = (btc / SALDO_INICIAL - 1) * 100;
+  $("k-valor").textContent = usdt(valor);
+  $("k-valor-s").innerHTML = `<span class="${clase(rMesa)}">${pct(rMesa)}</span> desde el inicio`;
+  $("k-btc").textContent = usdt(btc);
+  $("k-btc-s").innerHTML = `<span class="${clase(rBtc)}">${pct(rBtc)}</span> desde el inicio`;
+  const alfa = rMesa - rBtc;
+  $("k-alfa").innerHTML = `<span class="${clase(alfa)}">${(alfa>0?"+":"") + fmt(alfa)} pp</span>`;
+  const gan = ops.filter(o => o.resultado > 0).length, tot = ops.reduce((a, o) => a + Number(o.resultado), 0);
+  $("k-ops").textContent = ops.length;
+  $("k-ops-s").innerHTML = ops.length ? `${gan} ganadas · ${fmt(100*gan/ops.length,0)} % acierto · <span class="${clase(tot)}">${(tot>0?"+":"")}${usdt(tot)}</span>` : "todavía ninguna";
+  let pico = SALDO_INICIAL, dd = 0;
+  for (const p of curva) { pico = Math.max(pico, p.valor); dd = Math.max(dd, 1 - p.valor / pico); }
+  $("k-dd").innerHTML = `<span class="${dd > 0 ? "down" : ""}">${dd > 0 ? "−" : ""}${fmt(dd*100)} %</span>`;
+  $("k-cash").textContent = usdt(e.saldo ?? SALDO_INICIAL);
+  $("k-cash-s").textContent = `${Object.keys(e.posiciones || {}).length} de 4 posiciones abiertas`;
+  // cabecera
+  const mins = e.ultimo_ciclo_ms ? Math.round((Date.now() - e.ultimo_ciclo_ms) / 60000) : null;
+  const vivo = mins != null && mins <= 40;
+  const pe = $("p-estado"); pe.className = "pill " + (vivo ? "vivo" : "parado");
+  pe.lastElementChild.textContent = mins == null ? "sin datos todavía" : vivo ? `activa · último ciclo hace ${mins} min` : `parada · último ciclo hace ${mins} min`;
+  $("p-modo").textContent = e.modo_ia === "reglas" || !e.modo_ia ? "Agentes IA: modo reglas" : `Agentes IA: ${e.modo_ia === "xai" ? "Grok" : "IA"}`;
+  const g = e.gasto_ia || {};
+  $("p-ia").textContent = `Gasto IA: ${fmt(g.total_usd || 0)} / 5,00 $`;
+  $("pie").textContent = `Ciclos realizados: ${e.ciclos || 0}. Inicio: ${e.inicio_ms ? hora(e.inicio_ms) : "—"}. Los datos se actualizan solos cada 30 s; la mesa se reúne cada 15 min.`;
+}
+
+function pintarAgentes(filas) {
+  const por = Object.fromEntries(filas.map(f => [f.nombre, f]));
+  $("agentes").innerHTML = AGENTES.map(a => {
+    const f = por[a] || {};
+    const est = (f.estado || "en espera").toLowerCase();
+    return `<div class="ag"><div class="cab"><div class="ini">${INI[a]}</div><div><div class="nom">${a}</div><div class="tipo">${TIPO[a]}</div></div>
+      <span class="est ${esc(est.replace(/\s/g,""))}">${esc(est)}</span></div>
+      <div class="msg">${esc(f.mensaje || "—")}</div><div class="hora">${f.actualizado ? "actualizado " + hora(f.actualizado) : ""}</div></div>`;
+  }).join("");
+}
+
+function pintarFiltros() {
+  $("filtros").innerHTML = [null, ...AGENTES].map(a => `<button class="${a === filtroAgente ? "on" : ""}" data-a="${a ?? ""}">${a ?? "Todos"}</button>`).join("");
+  $("filtros").querySelectorAll("button").forEach(b => b.onclick = () => { filtroAgente = b.dataset.a || null; ultimoChatId = 0; pintarFiltros(); cargarChat(true); });
+}
+
+async function cargarChat(reiniciar) {
+  const filtro = filtroAgente ? `&agente=eq.${encodeURIComponent(filtroAgente)}` : "";
+  const filas = await q(`chat?select=*&order=id.desc&limit=200${filtro}`);
+  if (!reiniciar && filas.length && filas[0].id === ultimoChatId) return;
+  ultimoChatId = filas[0]?.id || 0;
+  const c = $("chat");
+  const abajo = c.scrollTop + c.clientHeight >= c.scrollHeight - 30;
+  c.innerHTML = filas.length ? filas.reverse().map(m => `<div class="m"><div class="ini">${INI[m.agente] || "?"}</div><div class="b">
+      <div class="q"><b>${esc(m.agente)}</b><span>${hora(m.t)}</span></div><div class="t">${esc(m.mensaje)}</div></div></div>`).join("")
+    : `<div class="vacio">La mesa aún no ha hablado.</div>`;
+  if (abajo || reiniciar) c.scrollTop = c.scrollHeight;
+  $("chat-sub").textContent = `en directo · últimos ${filas.length} mensajes`;
+}
+
+function pintarPosiciones(estado) {
+  const e = estado?.datos || {}, pos = e.posiciones || {}, pr = e.precios_pos || {};
+  const s = Object.keys(pos);
+  if (!s.length) { $("posiciones").innerHTML = `<div class="vacio">Sin posiciones abiertas. Todo en liquidez.</div>`; return; }
+  $("posiciones").innerHTML = `<table><thead><tr><th>Cripto</th><th class="r">Entrada</th><th class="r">Actual</th><th class="r">Stop</th><th class="r">Objetivo</th><th class="r">Resultado</th></tr></thead><tbody>` +
+    s.map(k => { const p = pos[k], a = pr[k] ?? p.ultimo, r = p.cantidad * a - p.coste;
+      return `<tr><td><b>${k.replace("USDT","")}</b><div class="nota" style="margin:0">${hora(p.t)}</div></td><td class="r num">${precio(p.entrada)}</td><td class="r num">${precio(a)}</td>
+        <td class="r num">${precio(p.stop)}${p.stop >= p.entrada ? " ✓" : ""}</td><td class="r num">${precio(p.objetivo)}</td>
+        <td class="r num ${clase(r)}">${(r>0?"+":"") + fmt(r)}<div class="nota" style="margin:0">${pct(100*r/p.coste)}</div></td></tr>`; }).join("") + `</tbody></table>
+        <div class="nota">✓ = stop subido a precio de entrada (ya no puede perder). El resultado incluye comisiones de entrada.</div>`;
+}
+
+function pintarOperaciones(ops) {
+  if (!ops.length) { $("operaciones").innerHTML = `<div class="vacio">Todavía no se ha cerrado ninguna operación.</div>`; return; }
+  $("operaciones").innerHTML = `<table><thead><tr><th>Cripto</th><th>Entrada</th><th>Salida</th><th class="r">Precio entrada</th><th class="r">Precio salida</th><th class="r">Importe</th><th class="r">Resultado</th><th class="r">R</th><th>Motivo</th></tr></thead><tbody>` +
+    ops.map(o => `<tr><td><b>${o.simbolo.replace("USDT","")}</b></td><td>${hora(o.entrada_t)}</td><td>${hora(o.salida_t)}</td>
+      <td class="r num">${precio(o.entrada)}</td><td class="r num">${precio(o.salida)}</td><td class="r num">${fmt(o.coste)}</td>
+      <td class="r num ${clase(o.resultado)}">${(o.resultado>0?"+":"") + fmt(o.resultado)} <span class="nota">(${pct(o.pct)})</span></td>
+      <td class="r num ${clase(o.r)}">${(o.r>0?"+":"") + fmt(o.r)}</td><td>${esc(o.motivo)}</td></tr>`).join("") + `</tbody></table>`;
+}
+
+function acierto(agente, p) {
+  if (!["GANA","PIERDE"].includes(p.resultado)) return null;
+  const gana = p.resultado === "GANA";
+  if (agente === "ESCÉPTICO") { const v = p.esceptico?.veredicto; return v ? (v === "PASA") !== gana : null; }
+  if (agente === "JEFE") { const d = p.jefe?.decision; return d ? (d === "COMPRAR") === gana : null; }
+  if (agente === "NEWS" || agente === "SENTIMIENTO") { const x = (agente === "NEWS" ? p.news : p.sentimiento)?.puntuacion || 0; return x === 0 ? null : (x > 0) === gana; }
+  if (agente === "CHARTS") return gana;
+  return null;
+}
+
+function pintarAporte(props) {
+  const res = props.filter(p => ["GANA","PIERDE"].includes(p.resultado));
+  const pend = props.filter(p => !p.resultado).length;
+  if (!res.length) { $("aporte").innerHTML = `<div class="vacio">Aún no hay propuestas resueltas (${pend} en seguimiento). Hace falta tiempo: cada una se sigue hasta 48 h.</div>`; return; }
+  const filas = ["CHARTS","NEWS","SENTIMIENTO","ESCÉPTICO","JEFE"].map(a => {
+    const v = res.map(p => acierto(a, p)).filter(x => x !== null), ok = v.filter(Boolean).length;
+    const desc = {CHARTS:"el plan por sí solo gana", NEWS:"nota ≠ 0 acierta la dirección", SENTIMIENTO:"nota ≠ 0 acierta la dirección", "ESCÉPTICO":"PASA cuando perdía / ENTRA cuando ganaba", JEFE:"COMPRAR cuando ganaba / no comprar cuando perdía"}[a];
+    return `<tr><td><b>${a}</b><div class="nota" style="margin:0">${desc}</div></td><td class="r num">${v.length}</td><td class="r num">${v.length ? fmt(100*ok/v.length,0) + " %" : "—"}</td></tr>`;
+  }).join("");
+  const ej = res.filter(p => p.ejecutada), rEj = ej.reduce((a,p) => a + Number(p.r||0), 0), rTodas = res.reduce((a,p) => a + Number(p.r||0), 0);
+  $("aporte").innerHTML = `<table><thead><tr><th>Agente</th><th class="r">Opinó</th><th class="r">Acierto</th></tr></thead><tbody>${filas}</tbody></table>
+    <div class="nota">Resueltas: ${res.length} (${pend} en seguimiento). Media en R de lo que compró la mesa: <b class="${clase(rEj)}">${ej.length ? fmt(rEj/ej.length) : "—"}</b> · de todo lo debatido: <b class="${clase(rTodas)}">${fmt(rTodas/res.length)}</b>. Si lo comprado no supera a lo debatido, el filtro de la IA no está aportando.</div>`;
+}
+
+function pintarPropuestas(props) {
+  if (!props.length) { $("propuestas").innerHTML = `<div class="vacio">Aún no ha llegado ninguna candidata a debate. Con BTC bajista, RIESGO no deja ni debatir.</div>`; return; }
+  $("propuestas").innerHTML = `<table><thead><tr><th>Hora</th><th>Cripto</th><th class="r">B/R</th><th>News</th><th>Sentim.</th><th>Escéptico</th><th>Jefe</th><th>¿Comprada?</th><th>Qué pasó</th></tr></thead><tbody>` +
+    props.map(p => `<tr><td>${hora(p.t)}</td><td><b>${p.simbolo.replace("USDT","")}</b><div class="nota" style="margin:0">${esc(p.motivo_scout)}</div></td>
+      <td class="r num">${fmt(p.rr)}</td><td class="num">${p.news?.puntuacion > 0 ? "+" : ""}${p.news?.puntuacion ?? "—"}</td><td class="num">${p.sentimiento?.puntuacion > 0 ? "+" : ""}${p.sentimiento?.puntuacion ?? "—"}</td>
+      <td>${esc(p.esceptico?.veredicto || "—")}</td><td title="${esc(p.jefe?.frase)}">${esc(p.jefe?.decision || "—")}</td><td>${p.ejecutada ? "Sí" : "No"}</td>
+      <td class="${p.resultado === "GANA" ? "up" : p.resultado === "PIERDE" ? "down" : ""}">${p.resultado ? `${p.resultado} (${(p.r>0?"+":"") + fmt(p.r)}R)` : "en seguimiento"}</td></tr>`).join("") + `</tbody></table>`;
+}
+
+// ---- gráfica: dos series indexadas a la misma base (mismo eje), crosshair + tooltip ----
+function pintarGrafica() {
+  const svg = $("svg"), W = svg.clientWidth || 900, Hh = 300, m = {l:64, r:96, t:12, b:28};
+  let datos = curva;
+  if (rangoH && datos.length) { const lim = new Date(datos.at(-1).t) - rangoH * 3600e3; datos = datos.filter(p => new Date(p.t) >= lim); }
+  if (datos.length < 2) { svg.innerHTML = `<text x="16" y="40" fill="#8e8d85" font-size="13">La gráfica aparecerá cuando haya al menos dos ciclos de la mesa.</text>`; return; }
+  const xs = datos.map(p => +new Date(p.t)), vals = datos.flatMap(p => [p.valor, p.btc ?? p.valor]);
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = Math.max((hi - lo) * 0.12, SALDO_INICIAL * 0.004); lo -= pad; hi += pad;
+  const X = t => m.l + (t - xs[0]) / (xs.at(-1) - xs[0] || 1) * (W - m.l - m.r);
+  const Y = v => m.t + (hi - v) / (hi - lo) * (Hh - m.t - m.b);
+  const ticks = 4, g = [];
+  for (let i = 0; i <= ticks; i++) { const v = lo + (hi - lo) * i / ticks; g.push(`<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2e2d2b" stroke-width="1"/><text x="${m.l - 8}" y="${Y(v) + 4}" fill="#8e8d85" font-size="11" text-anchor="end">${fmt(v, 0)}</text>`); }
+  const nx = Math.min(6, datos.length);
+  for (let i = 0; i < nx; i++) { const t = xs[0] + (xs.at(-1) - xs[0]) * i / (nx - 1 || 1); g.push(`<text x="${X(t)}" y="${Hh - 8}" fill="#8e8d85" font-size="11" text-anchor="middle">${hora(t)}</text>`); }
+  const ruta = k => datos.map((p, i) => `${i ? "L" : "M"}${X(xs[i]).toFixed(1)},${Y(p[k] ?? p.valor).toFixed(1)}`).join("");
+  const u = datos.at(-1), yb = Y(SALDO_INICIAL);
+  let ly1 = Y(u.valor), ly2 = Y(u.btc ?? u.valor); if (Math.abs(ly1 - ly2) < 14) { const mid = (ly1 + ly2) / 2; ly1 = mid + (ly1 <= ly2 ? -8 : 8); ly2 = mid + (ly1 <= ly2 ? 8 : -8); }
+  svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`);
+  svg.innerHTML = g.join("") +
+    `<line x1="${m.l}" x2="${W - m.r}" y1="${yb}" y2="${yb}" stroke="#4a4945" stroke-dasharray="3 4" stroke-width="1"/>` +
+    `<path d="${ruta("btc")}" fill="none" stroke="var(--series-2)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<path d="${ruta("valor")}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<text x="${W - m.r + 8}" y="${ly1 + 4}" fill="#f0efec" font-size="11.5">Mesa ${fmt(u.valor, 0)}</text>` +
+    `<text x="${W - m.r + 8}" y="${ly2 + 4}" fill="#c3c2b7" font-size="11.5">BTC ${fmt(u.btc, 0)}</text>` +
+    `<line id="cruz" y1="${m.t}" y2="${Hh - m.b}" stroke="#6b6a64" stroke-width="1" visibility="hidden"/>` +
+    `<circle id="c1" r="4" fill="var(--series-1)" stroke="#1a1a19" stroke-width="2" visibility="hidden"/><circle id="c2" r="4" fill="var(--series-2)" stroke="#1a1a19" stroke-width="2" visibility="hidden"/>` +
+    `<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${Hh - m.t - m.b}" fill="transparent" id="zona"/>`;
+  const tip = $("tip"), zona = svg.querySelector("#zona");
+  zona.onmousemove = ev => {
+    const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width;
+    let i = 0, best = 1e18; xs.forEach((t, k) => { const d = Math.abs(X(t) - x); if (d < best) { best = d; i = k; } });
+    const p = datos[i], cx = X(xs[i]);
+    svg.querySelector("#cruz").setAttribute("x1", cx); svg.querySelector("#cruz").setAttribute("x2", cx); svg.querySelector("#cruz").setAttribute("visibility", "visible");
+    for (const [id, k] of [["c1","valor"],["c2","btc"]]) { const c = svg.querySelector("#" + id); c.setAttribute("cx", cx); c.setAttribute("cy", Y(p[k] ?? p.valor)); c.setAttribute("visibility", "visible"); }
+    const rm = (p.valor / SALDO_INICIAL - 1) * 100, rb = ((p.btc ?? p.valor) / SALDO_INICIAL - 1) * 100;
+    tip.innerHTML = `<div style="margin-bottom:4px">${hora(p.t)}</div><div><span class="sw" style="background:var(--series-1)"></span>Mesa <b class="num">${usdt(p.valor)}</b> <span class="${clase(rm)}">${pct(rm)}</span></div>
+      <div><span class="sw" style="background:var(--series-2)"></span>BTC <b class="num">${usdt(p.btc)}</b> <span class="${clase(rb)}">${pct(rb)}</span></div>`;
+    tip.style.display = "block";
+    const px = cx * r.width / W; tip.style.left = Math.min(px + 14, r.width - 200) + "px"; tip.style.top = "10px";
+  };
+  zona.onmouseleave = () => { tip.style.display = "none"; ["cruz","c1","c2"].forEach(id => svg.querySelector("#" + id).setAttribute("visibility", "hidden")); };
+}
+
+$("rangos").querySelectorAll("button").forEach(b => b.onclick = () => {
+  rangoH = +b.dataset.h; $("rangos").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); pintarGrafica();
+});
+window.addEventListener("resize", () => pintarGrafica());
+
+async function refrescar() {
+  try {
+    const [estado, agentes, ops, props, cv] = await Promise.all([
+      q("estado?id=eq.1&select=*").then(r => r[0]),
+      q("agentes?select=*&order=orden"),
+      q("operaciones?select=*&order=id.desc&limit=300"),
+      q("propuestas?select=id,t,simbolo,rr,motivo_scout,news,sentimiento,esceptico,jefe,ejecutada,resultado,r&order=id.desc&limit=300"),
+      q("curva?select=t,valor,btc&order=t.asc&limit=5000"),
+    ]);
+    curva = cv.map(p => ({t: p.t, valor: +p.valor, btc: p.btc == null ? null : +p.btc}));
+    pintarKPIs(estado, ops); pintarAgentes(agentes); pintarPosiciones(estado);
+    pintarOperaciones(ops); pintarAporte(props); pintarPropuestas(props); pintarGrafica();
+    await cargarChat(false);
+    $("error").style.display = "none";
+  } catch (e) {
+    $("error").textContent = "No se pudo leer la base de datos: " + e.message + ". Se reintenta en 30 s.";
+    $("error").style.display = "block";
+  }
+}
+pintarFiltros(); refrescar(); setInterval(refrescar, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "buildCommand": "",
+  "outputDirectory": "panel",
+  "framework": null,
+  "headers": [{ "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }]
+}

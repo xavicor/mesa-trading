@@ -1,0 +1,200 @@
+"""Pruebas de la mesa. Ejecutar con:  python -m unittest -v"""
+import json, os, tempfile, unittest
+from unittest import mock
+
+from mesa import config, evaluador, ia as ia_mod
+from mesa.agentes import charts, ejecucion, esceptico, jefe, riesgo, scout
+from mesa.almacen import AlmacenLocal
+from mesa import ciclo
+
+H = 900_000  # 15 min en ms
+
+
+def serie(n, inicio=100.0, paso=0.0, vol=1000.0, t0=1_700_000_000_000):
+    """Velas sintéticas: [t, o, h, l, c, vol]."""
+    out, p = [], inicio
+    for i in range(n):
+        o = p; c = p + paso
+        out.append([t0 + i * H, o, max(o, c) * 1.002, min(o, c) * 0.998, c, vol])
+        p = c
+    return out
+
+
+class TestIndicadoresYCharts(unittest.TestCase):
+    def test_plan_coherente(self):
+        v = serie(300, 100, 0.05)
+        p = charts.plan(v)
+        self.assertLess(p["stop"], p["entrada"])
+        self.assertGreater(p["objetivo"], p["entrada"])
+        self.assertGreaterEqual(p["rr"], 1.5)
+        a = p["tec"]["atr"]
+        self.assertGreaterEqual(p["entrada"] - p["stop"], config.STOP_MIN_ATR * a - 1e-9)
+        self.assertLessEqual(p["entrada"] - p["stop"], config.STOP_MAX_ATR * a + 1e-9)
+
+
+class TestScout(unittest.TestCase):
+    def test_detecta_volumen_y_subida(self):
+        v = serie(300, 100, 0.0)
+        for k in range(-4, 0):  # última hora: sube un 4 % con volumen enorme
+            v[k][1] = v[k - 1][4]; v[k][4] = v[k][1] * 1.01; v[k][2] = v[k][4] * 1.001; v[k][5] = 10_000
+        c = scout.buscar({"XUSDT": v, "YUSDT": serie(300)})
+        self.assertEqual([x["simbolo"] for x in c], ["XUSDT"])
+        self.assertIn("volumen", c[0]["motivo"])
+
+
+class TestRiesgo(unittest.TestCase):
+    def test_tamano_arriesga_1_por_ciento(self):
+        plan = dict(entrada=100.0, stop=95.0)
+        tam, _ = riesgo.dimensionar(plan, 1000, 1000)
+        self.assertAlmostEqual(tam["riesgo_usd"], 10, delta=0.2)   # 1 % de 1000
+        self.assertLessEqual(tam["peso"], config.PESO_MAX + 0.001)
+
+    def test_tope_25_por_ciento(self):
+        tam, _ = riesgo.dimensionar(dict(entrada=100.0, stop=99.9), 1000, 1000)
+        self.assertLessEqual(tam["coste"], 1000 * config.PESO_MAX * (1 + config.COMISION) + 0.01)
+
+    def test_perdida_diaria_pausa(self):
+        e = dict(posiciones={}, valor_inicio_dia=1000, pausa_dia=False)
+        ok, _ = riesgo.puede_abrir(e, 960, True)
+        self.assertFalse(ok)
+        self.assertTrue(e["pausa_dia"])
+
+    def test_mercado_bajista_bloquea(self):
+        ok, _ = riesgo.puede_abrir(dict(posiciones={}, valor_inicio_dia=1000), 1000, False)
+        self.assertFalse(ok)
+
+
+class TestEjecucion(unittest.TestCase):
+    def nueva(self):
+        e = dict(saldo=1000.0, posiciones={})
+        plan = dict(entrada=100.0, stop=95.0, objetivo=110.0)
+        tam, _ = riesgo.dimensionar(plan, 1000, 1000)
+        ejecucion.comprar(e, "XUSDT", plan, tam, 0)
+        return e
+
+    def test_stop_con_costes(self):
+        e = self.nueva()
+        ops = ejecucion.vigilar(e, {"XUSDT": [[0, 100, 101, 94, 96, 1]]})
+        self.assertEqual(ops[0]["motivo"], "stop")
+        self.assertLess(ops[0]["resultado"], -9.9)   # algo más de 1R por comisiones
+        self.assertGreater(ops[0]["resultado"], -11.5)
+        self.assertEqual(e["posiciones"], {})
+
+    def test_objetivo(self):
+        e = self.nueva()
+        ops = ejecucion.vigilar(e, {"XUSDT": [[0, 100, 111, 99, 110, 1]]})
+        self.assertEqual(ops[0]["motivo"], "objetivo")
+        self.assertGreater(ops[0]["r"], 1.8)
+
+    def test_misma_vela_stop_y_objetivo_supone_lo_peor(self):
+        e = self.nueva()
+        ops = ejecucion.vigilar(e, {"XUSDT": [[0, 100, 112, 90, 100, 1]]})
+        self.assertTrue(ops[0]["motivo"].startswith("stop"))
+
+    def test_breakeven(self):
+        e = self.nueva()
+        ejecucion.vigilar(e, {"XUSDT": [[0, 100, 105.5, 99, 105, 1]]})  # toca +1R
+        self.assertGreaterEqual(e["posiciones"]["XUSDT"]["stop"], 100)
+        ops = ejecucion.vigilar(e, {"XUSDT": [[H, 105, 105, 99, 99.5, 1]]})
+        self.assertEqual(ops[0]["motivo"], "stop en break-even")
+        self.assertGreater(ops[0]["resultado"], -0.5)
+
+    def test_salida_por_tiempo(self):
+        e = self.nueva()
+        velas = [[i * H, 100, 101, 99, 100, 1] for i in range(config.MAX_HORAS_POSICION * 4 + 2)]
+        ops = ejecucion.vigilar(e, {"XUSDT": velas})
+        self.assertTrue(ops[0]["motivo"].startswith("tiempo"))
+
+    def test_hueco_bajo_stop(self):
+        e = self.nueva()
+        ops = ejecucion.vigilar(e, {"XUSDT": [[0, 90, 91, 89, 90, 1]]})
+        self.assertEqual(ops[0]["motivo"], "stop (hueco)")
+        self.assertLess(ops[0]["salida"], 90.01)
+
+
+class TestEvaluador(unittest.TestCase):
+    def test_resultados(self):
+        p = dict(t_ms=0, entrada=100, stop=95, objetivo=110)
+        self.assertEqual(evaluador.evaluar(p, [[0, 100, 111, 99, 110, 1]])["resultado"], "GANA")
+        self.assertEqual(evaluador.evaluar(p, [[0, 100, 101, 94, 96, 1]])["resultado"], "PIERDE")
+        self.assertIsNone(evaluador.evaluar(p, [[0, 100, 101, 99, 100, 1]]))
+
+    def test_acierto_esceptico(self):
+        p = dict(resultado="PIERDE", esceptico=dict(veredicto="PASA"), jefe=dict(decision="COMPRAR"))
+        self.assertTrue(evaluador.acierto("ESCÉPTICO", p))
+        self.assertFalse(evaluador.acierto("JEFE", p))
+
+
+class TestIA(unittest.TestCase):
+    def test_extraer_json(self):
+        self.assertEqual(ia_mod.extraer_json('Claro: ```json\n{"a": {"b": 1}}\n``` fin')["a"]["b"], 1)
+        self.assertIsNone(ia_mod.extraer_json("nada"))
+
+    def test_presupuesto(self):
+        e = {}
+        with mock.patch.object(config, "IA_PROVEEDOR", "xai"):
+            i = ia_mod.IA(e)
+            self.assertTrue(i.disponible())
+            e["gasto_ia"]["total_usd"] = config.PRESUPUESTO_IA_USD
+            self.assertFalse(i.disponible())
+
+    def test_respuesta_xai(self):
+        falsa = {"output": [{"type": "x_search_call"}, {"type": "web_search_call"},
+                            {"type": "message", "content": [{"type": "output_text", "text": '{"puntuacion": 1, "resumen": "ok"}'}]}],
+                 "usage": {"input_tokens": 1000, "output_tokens": 100}}
+        with mock.patch.object(config, "IA_PROVEEDOR", "xai"), mock.patch.object(ia_mod, "_post", return_value=falsa):
+            i = ia_mod.IA({})
+            d, coste = ia_mod.preguntar_json(i, "s", "u", buscar="web+x")
+        self.assertEqual(d["puntuacion"], 1)
+        self.assertGreater(coste, 0.05)  # 1 web + 10 posts de X supuestos + tokens
+        self.assertAlmostEqual(i.gasto["total_usd"], coste, places=4)
+
+    def test_error_no_rompe(self):
+        with mock.patch.object(config, "IA_PROVEEDOR", "xai"), \
+             mock.patch.object(ia_mod, "_post", side_effect=RuntimeError("IA HTTP 401: mala clave")):
+            d, coste = ia_mod.preguntar_json(ia_mod.IA({}), "s", "u")
+        self.assertIn("error", d)
+
+
+class TestCicloCompleto(unittest.TestCase):
+    """Dos ciclos con datos inventados: BTC alcista, una candidata clara, compra y luego objetivo."""
+
+    def datos(self, extra_velas=0, objetivo_tocado=False):
+        btc = serie(300 + extra_velas, 60000, 20)
+        x = serie(300 + extra_velas, 10, 0.0)
+        for k in range(296, 300):  # ruptura con volumen en la hora 300
+            x[k][1] = x[k - 1][4]; x[k][4] = x[k][1] * 1.01; x[k][2] = x[k][4] * 1.001
+            x[k][3] = x[k][1] * 0.999; x[k][5] = 20_000
+        for k in range(300, 300 + extra_velas):
+            base = x[299][4]
+            x[k] = [x[k][0], base, base * (1.2 if objetivo_tocado else 1.001), base * 0.999, base, 1000]
+        return {"BTCUSDT": btc, "XUSDT": x}
+
+    def test_dos_ciclos(self):
+        comprar = dict(decision="COMPRAR", confianza=80, frase="prueba", modo="reglas")
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "IA_PROVEEDOR", "ninguna"), \
+             mock.patch.object(jefe, "decidir", return_value=comprar):
+            alm = AlmacenLocal(d)
+            datos = self.datos()
+            t = datos["BTCUSDT"][-1][0] + H
+            e = ciclo.ejecutar(alm, datos, ["XUSDT"], t)
+            props = alm.tabla("propuestas")
+            self.assertEqual(len(props), 1)
+            chat = [c["agente"] for c in alm.tabla("chat")]
+            for a in ("SCOUT", "CHARTS", "NEWS", "SENTIMIENTO", "ESCÉPTICO", "JEFE"):
+                self.assertIn(a, chat)
+            if True:
+                self.assertTrue(alm.tabla("propuestas")[0]["ejecutada"])
+                self.assertIn("XUSDT", e["posiciones"])
+                datos2 = self.datos(extra_velas=4, objetivo_tocado=True)
+                e2 = ciclo.ejecutar(alm, datos2, ["XUSDT"], datos2["BTCUSDT"][-1][0] + H)
+                ops = alm.tabla("operaciones")
+                self.assertEqual(len(ops), 1)
+                self.assertEqual(ops[0]["motivo"], "objetivo")
+                self.assertGreater(e2["valor"], 1000)
+            self.assertEqual(len(alm.tabla("agentes")), 8)
+            self.assertGreaterEqual(len(alm.tabla("curva")), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

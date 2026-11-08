@@ -1,0 +1,25 @@
+name: Mesa de agentes (cada 15 min)
+
+on:
+  schedule:
+    - cron: "2,17,32,47 * * * *"   # 2 min después de cerrar cada vela de 15 min
+  workflow_dispatch: {}
+
+concurrency:
+  group: mesa
+  cancel-in-progress: false
+
+jobs:
+  ciclo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ciclo de la mesa
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+        run: python -m mesa.ciclo

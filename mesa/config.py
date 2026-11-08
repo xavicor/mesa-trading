@@ -1,0 +1,65 @@
+"""Parámetros de la mesa. Todo lo ajustable está aquí.
+
+Las claves secretas NUNCA se escriben en el código: llegan por variables de entorno
+(en GitHub Actions, desde los "secrets" del repositorio).
+"""
+import os
+
+# --- Conexiones (las públicas pueden ir aquí; las secretas, solo por entorno) ---
+SUPABASE_URL = os.getenv("SUPABASE_URL", "https://kjnsxmhjupvywhxmcutt.supabase.co")
+SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY", "")
+ALMACEN_LOCAL = os.getenv("MESA_ALMACEN_LOCAL", "")  # carpeta para guardar en JSON (pruebas)
+
+# IA: "xai", "anthropic" o "ninguna" (modo reglas). Si hay clave de xAI se usa xAI.
+XAI_API_KEY = os.getenv("XAI_API_KEY", "")
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+IA_PROVEEDOR = os.getenv("IA_PROVEEDOR") or ("xai" if XAI_API_KEY else "anthropic" if ANTHROPIC_API_KEY else "ninguna")
+XAI_MODELO = os.getenv("XAI_MODELO", "grok-4.3")
+ANTHROPIC_MODELO = os.getenv("ANTHROPIC_MODELO", "claude-haiku-5-5")
+
+# Precio aproximado (USD) para el control de gasto. Se usa para frenar, no para facturar.
+PRECIO_TOKENS = {  # (entrada, salida) por millón de tokens
+    "grok-4.3": (1.25, 2.50), "grok-4.7": (2.0, 6.0), "grok-4.5": (2.0, 6.0),
+    "claude-haiku-5-5": (1.0, 5.0),
+}
+PRECIO_BUSQUEDA_WEB = 0.005      # por búsqueda
+PRECIO_POST_X = 0.005            # x_search se cobra por post devuelto
+POSTS_X_SUPUESTOS = 10           # si la respuesta no dice cuántos, suponemos 10
+
+# --- Presupuesto de IA ---
+PRESUPUESTO_IA_USD = float(os.getenv("PRESUPUESTO_IA_USD", "5.0"))  # total de la prueba
+MAX_DEBATES_DIA = int(os.getenv("MAX_DEBATES_DIA", "8"))           # candidatas que pasan a la IA por día
+MAX_DEBATES_CICLO = 2                                               # por ciclo de 15 min
+
+# --- Cartera simulada ---
+SALDO_INICIAL = 1_000.0  # USDT simulados (≈ capital previsto para pasar a real)
+COMISION = 0.001        # 0,1 % por lado
+DESLIZAMIENTO = 0.0005  # 0,05 % por lado
+
+# --- SCOUT ---
+UNIVERSO_N = 30             # pares USDT con más volumen
+VELAS = 300                 # velas de 15 min que se descargan (75 h)
+VOL_RARO = 3.0              # volumen de la última vela > 3x la mediana de 24 h
+MOV_FUERTE_1H = 0.025       # subida > 2,5 % en la última hora
+MOV_FUERTE_4H = 0.05        # o > 5 % en 4 h
+MAX_CANDIDATAS = 5
+
+# --- CHARTS ---
+STOP_MIN_ATR, STOP_MAX_ATR = 1.0, 3.0
+RIESGO_MAX_PCT = 0.08       # stop a más de un 8 % del precio = demasiado lejos
+RR_MIN = 1.5                # beneficio/riesgo mínimo
+
+# --- RIESGO ---
+RIESGO_POR_OPERACION = 0.01  # se arriesga el 1 % del capital hasta el stop
+PESO_MAX = 0.25              # máximo 25 % del capital en una moneda
+MAX_POSICIONES = 4
+PERDIDA_DIARIA_MAX = 0.03    # -3 % en el día: no se abre nada más hasta mañana
+ESPERA_TRAS_DEBATE_H = 4     # no volver a debatir la misma moneda en 4 h (1 h si fue ESPERAR)
+ESPERA_TRAS_ESPERAR_H = 1
+
+# --- EJECUCIÓN ---
+MAX_HORAS_POSICION = 48      # salida por tiempo
+BREAKEVEN_R = 1.0            # al ganar 1R, el stop sube a precio de entrada
+
+# --- Evaluación de propuestas (para medir a cada agente) ---
+HORIZONTE_EVAL_H = 48

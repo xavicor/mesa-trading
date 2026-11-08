@@ -1,0 +1,71 @@
+"""Datos de mercado de Binance (API pública de datos, sin cuenta ni claves).
+api.binance.com da error 451 desde algunos sitios; data-api.binance.vision funciona."""
+import json, time, urllib.request, urllib.parse
+
+API = "https://data-api.binance.vision/api/v3"
+EXCLUIR = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "AEUR", "USD1", "BFUSD", "XUSD", "PAXG",
+           "WBTC", "WBETH", "BNSOL", "USDE", "RLUSD", "XAUT", "U", "SNDKB", "SOXLB", "BUSD", "USDS",
+           "PYUSD", "EURI", "USTC", "UST", "GBP", "TRY", "BRL"}
+
+
+def _get(ruta, **params):
+    url = f"{API}/{ruta}" + ("?" + urllib.parse.urlencode(params) if params else "")
+    for intento in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=20) as r:
+                return json.load(r)
+        except Exception:
+            if intento == 2:
+                raise
+            time.sleep(2 * (intento + 1))
+
+
+def ahora_ms():
+    return int(time.time() * 1000)
+
+
+def universo(n=30):
+    """Los n pares USDT con más volumen en 24 h, sin monedas estables, oro ni tokens apalancados."""
+    t = _get("ticker/24hr")
+    out = []
+    for x in t:
+        s = x["symbol"]
+        if not s.endswith("USDT"):
+            continue
+        base = s[:-4]
+        if base in EXCLUIR or base.endswith(("UP", "DOWN", "BULL", "BEAR")):
+            continue
+        if float(x["lastPrice"]) <= 0 or float(x["quoteVolume"]) <= 0 or int(x.get("count", 1)) == 0:
+            continue
+        # fuera monedas estables "camufladas": en 24 h apenas se mueven (< 0,6 % de rango)
+        if float(x["highPrice"]) / max(float(x["lowPrice"]), 1e-12) - 1 < 0.006 or "USD" in base:
+            continue
+        out.append(dict(simbolo=s, volumen_24h=float(x["quoteVolume"]), cambio_24h=float(x["priceChangePercent"]) / 100))
+    out.sort(key=lambda x: x["volumen_24h"], reverse=True)
+    return out[:n]
+
+
+def _convertir(d, hasta_ms):
+    # [t, open, high, low, close, volumen_usdt]; solo velas cerradas
+    return [[k[0], float(k[1]), float(k[2]), float(k[3]), float(k[4]), float(k[7])] for k in d if k[6] < hasta_ms]
+
+
+def velas(simbolo, intervalo="15m", limite=300):
+    return _convertir(_get("klines", symbol=simbolo, interval=intervalo, limit=limite), ahora_ms())
+
+
+def velas_desde(simbolo, desde_ms, intervalo="15m"):
+    out, inicio, ahora = [], desde_ms, ahora_ms()
+    while True:
+        d = _get("klines", symbol=simbolo, interval=intervalo, startTime=inicio, limit=1000)
+        if not d:
+            break
+        out += _convertir(d, ahora)
+        if len(d) < 1000:
+            break
+        inicio = d[-1][0] + 1
+    return out
+
+
+def precio(simbolo):
+    return float(_get("ticker/price", symbol=simbolo)["price"])
