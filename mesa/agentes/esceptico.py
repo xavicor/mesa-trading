@@ -40,16 +40,19 @@ def analizar(ia, cand, plan, news, sent, btc_txt):
                    + f"NEWS dice: {news['resumen']} (nota {news['puntuacion']:+d}).\n"
                    + f"SENTIMIENTO dice: {sent['resumen']} (nota {sent['puntuacion']:+d}).\n"
                    + f"Alertas técnicas automáticas: {', '.join(reglas) or 'ninguna'}.")
-        datos, coste = preguntar_json(ia, SISTEMA, usuario, max_tokens=400)
+        datos, coste = preguntar_json(ia, SISTEMA, usuario, max_tokens=1200)
         if "error" not in datos and str(datos.get("veredicto", "")).upper() in ("PASA", "ENTRA"):
             motivos = [recortar(str(x), 90) for x in (datos.get("motivos") or [])][:4]
             return dict(veredicto=datos["veredicto"].upper(), motivos=motivos, modo="ia",
                         mensaje=recortar(datos.get("mensaje", "")), alertas=reglas, coste=round(coste, 4))
+        aviso = f" (IA no disponible: {datos.get('error', 'respuesta no válida')[:60]}; uso reglas)"
+    else:
+        aviso = ""
     # modo reglas: pasa si hay 2 o más alertas
     v = "PASA" if len(reglas) >= 2 else "ENTRA"
     msg = ("Yo no entraría: " + "; ".join(reglas) + ".") if v == "PASA" else \
           ("Veo algo flojo (" + reglas[0] + "), pero no basta para frenar." if reglas else "No encuentro motivos serios para frenar.")
-    return dict(veredicto=v, motivos=reglas, modo="reglas", mensaje=msg, alertas=reglas)
+    return dict(veredicto=v, motivos=reglas, modo="reglas" if not aviso else "error", mensaje=msg + aviso, alertas=reglas)
 
 
 def mensaje(simbolo, r):

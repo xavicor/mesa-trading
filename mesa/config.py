@@ -29,11 +29,12 @@ XAI_API_KEY = _limpiar_clave(os.getenv("XAI_API_KEY"), "xai-")
 ANTHROPIC_API_KEY = _limpiar_clave(os.getenv("ANTHROPIC_API_KEY"), "sk-ant-")
 IA_PROVEEDOR = os.getenv("IA_PROVEEDOR") or ("xai" if XAI_API_KEY else "anthropic" if ANTHROPIC_API_KEY else "ninguna")
 XAI_MODELO = os.getenv("XAI_MODELO", "grok-4.3")
+XAI_MODELO_RESERVA = os.getenv("XAI_MODELO_RESERVA", "grok-4.20-0309-non-reasoning")  # si el principal está saturado
 ANTHROPIC_MODELO = os.getenv("ANTHROPIC_MODELO", "claude-haiku-5-5")
 
 # Precio aproximado (USD) para el control de gasto. Se usa para frenar, no para facturar.
 PRECIO_TOKENS = {  # (entrada, salida) por millón de tokens
-    "grok-4.3": (1.25, 2.50), "grok-4.7": (2.0, 6.0), "grok-4.5": (2.0, 6.0),
+    "grok-4.3": (1.25, 2.50), "grok-4.20-0309-non-reasoning": (1.25, 2.50), "grok-4.7": (2.0, 6.0), "grok-4.5": (2.0, 6.0),
     "claude-haiku-5-5": (1.0, 5.0),
 }
 PRECIO_BUSQUEDA_WEB = 0.005      # por búsqueda

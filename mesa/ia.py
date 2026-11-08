@@ -38,6 +38,8 @@ def _post(url, cuerpo, cabeceras, timeout=150):
             return json.load(r)
     except urllib.error.HTTPError as e:
         raise RuntimeError(f"IA HTTP {e.code}: {e.read().decode()[:300]}")
+    except (urllib.error.URLError, TimeoutError) as e:
+        raise RuntimeError(f"IA HTTP 503: sin conexión ({e})")
 
 
 class IA:
@@ -65,24 +67,40 @@ class IA:
 
     # ---- llamada ----
     def preguntar(self, sistema, usuario, buscar=None, max_tokens=700):
-        """buscar: None, "web", "x" o "web+x". Devuelve (texto, coste_usd)."""
-        if self.proveedor == "xai":
-            texto, coste = self._xai(sistema, usuario, buscar, max_tokens)
-        elif self.proveedor == "anthropic":
-            texto, coste = self._anthropic(sistema, usuario, buscar, max_tokens)
-        else:
+        """buscar: None, "web", "x" o "web+x". Devuelve (texto, coste_usd).
+        Si el modelo está saturado (429) o falla el servidor (5xx), reintenta con espera y,
+        al final, prueba con el modelo de reserva."""
+        if self.proveedor not in ("xai", "anthropic"):
             raise RuntimeError("Sin proveedor de IA")
-        self._apuntar(coste)
-        return texto, coste
+        modelos = [config.XAI_MODELO, config.XAI_MODELO_RESERVA] if self.proveedor == "xai" else [config.ANTHROPIC_MODELO]
+        ultimo_error = None
+        for modelo in modelos:
+            for espera in (0, 6, 20):
+                if espera:
+                    time.sleep(espera)
+                try:
+                    if self.proveedor == "xai":
+                        texto, coste = self._xai(sistema, usuario, buscar, max_tokens, modelo)
+                    else:
+                        texto, coste = self._anthropic(sistema, usuario, buscar, max_tokens)
+                    self._apuntar(coste)
+                    return texto, coste
+                except RuntimeError as e:
+                    ultimo_error = e
+                    codigo = str(e)[8:11]
+                    if not (codigo == "429" or codigo.startswith("5") or "timed out" in str(e)):
+                        raise  # error de clave, de petición...: reintentar no sirve
+        raise ultimo_error
 
-    def _xai(self, sistema, usuario, buscar, max_tokens):
+    def _xai(self, sistema, usuario, buscar, max_tokens, modelo=None):
+        modelo = modelo or config.XAI_MODELO
         herramientas = []
         if buscar and "web" in buscar:
             herramientas.append({"type": "web_search"})
         if buscar and "x" in buscar.split("+"):
             desde = (datetime.now(timezone.utc) - timedelta(days=2)).strftime("%Y-%m-%d")
             herramientas.append({"type": "x_search", "from_date": desde})
-        cuerpo = {"model": config.XAI_MODELO, "max_output_tokens": max_tokens,
+        cuerpo = {"model": modelo, "max_output_tokens": max_tokens,
                   "input": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}]}
         if herramientas:
             cuerpo["tools"] = herramientas
@@ -112,7 +130,7 @@ class IA:
         if u.get("cost_in_usd_ticks"):  # si xAI informa del coste real, lo usamos
             coste = u["cost_in_usd_ticks"] / 1e10
         else:
-            pe, ps = config.PRECIO_TOKENS.get(config.XAI_MODELO, (2.0, 6.0))
+            pe, ps = config.PRECIO_TOKENS.get(modelo, (2.0, 6.0))
             coste = (u.get("input_tokens", 0) * pe + u.get("output_tokens", 0) * ps) / 1e6
             coste += busquedas_web * config.PRECIO_BUSQUEDA_WEB
             coste += busquedas_x * config.POSTS_X_SUPUESTOS * config.PRECIO_POST_X

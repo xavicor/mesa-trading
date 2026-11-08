@@ -18,7 +18,7 @@ def analizar(ia, cand, plan, btc_txt):
         return dict(puntuacion=0, conversacion="?", euforia=False, modo="reglas",
                     resumen="Sin IA activa: no leo redes. Neutral.")
     buscar = "x" if config.IA_PROVEEDOR == "xai" else "web"
-    datos, coste = preguntar_json(ia, SISTEMA, ficha(cand, plan, btc_txt), buscar=buscar, max_tokens=500)
+    datos, coste = preguntar_json(ia, SISTEMA, ficha(cand, plan, btc_txt), buscar=buscar, max_tokens=1500)
     if "error" in datos:
         return dict(puntuacion=0, conversacion="?", euforia=False, modo="error",
                     resumen=f"No pude consultar: {recortar(datos['error'], 80)}")

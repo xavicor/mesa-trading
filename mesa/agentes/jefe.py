@@ -29,7 +29,7 @@ def decidir(ia, cand, plan, news, sent, esc, btc_txt):
                    + f"SENTIMIENTO: {sent['resumen']} (nota {sent['puntuacion']:+d}).\n"
                    + f"ESCÉPTICO: {esc['veredicto']} — {esc['mensaje']} Motivos: {'; '.join(esc['motivos']) or 'ninguno'}.\n"
                    + "RIESGO ya ha validado tamaño y stop; tú decides si merece la pena.")
-        datos, coste = preguntar_json(ia, SISTEMA, usuario, max_tokens=300)
+        datos, coste = preguntar_json(ia, SISTEMA, usuario, max_tokens=1200)
         dec = str(datos.get("decision", "")).upper()
         if "error" not in datos and dec in ("COMPRAR", "ESPERAR", "PASAR"):
             try:
@@ -38,8 +38,11 @@ def decidir(ia, cand, plan, news, sent, esc, btc_txt):
                 conf = 50
             return dict(decision=dec, confianza=conf, frase=recortar(datos.get("frase", "")), modo="ia",
                         coste=round(coste, 4))
+        aviso = f" (IA no disponible: {datos.get('error', 'respuesta no válida')[:60]}; decido por reglas)"
+    else:
+        aviso = ""
     d, c, f = _reglas(plan, news, sent, esc)
-    return dict(decision=d, confianza=c, frase=f, modo="reglas")
+    return dict(decision=d, confianza=c, frase=f + aviso, modo="reglas" if not aviso else "error")
 
 
 def mensaje(simbolo, r):

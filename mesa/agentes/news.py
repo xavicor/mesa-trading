@@ -16,7 +16,7 @@ def analizar(ia, cand, plan, btc_txt):
     if not ia.disponible():
         return dict(puntuacion=0, catalizador=False, modo="reglas",
                     resumen="Sin IA activa: no reviso noticias. Neutral.")
-    datos, coste = preguntar_json(ia, SISTEMA, ficha(cand, plan, btc_txt), buscar="web", max_tokens=500)
+    datos, coste = preguntar_json(ia, SISTEMA, ficha(cand, plan, btc_txt), buscar="web", max_tokens=1500)
     if "error" in datos:
         return dict(puntuacion=0, catalizador=False, modo="error", resumen=f"No pude consultar: {recortar(datos['error'], 80)}")
     try:
