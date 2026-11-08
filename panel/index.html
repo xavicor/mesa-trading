@@ -62,6 +62,13 @@ main{max-width:1440px;margin:0 auto;padding:22px clamp(16px,3vw,32px) 48px;displ
 .bocadillo{position:absolute;max-width:300px;background:#0b1424;border:1px solid var(--filo-2);border-radius:var(--r-m);padding:10px 12px;font-size:13px;color:var(--tinta-2);pointer-events:none;display:none;box-shadow:0 10px 30px rgba(0,0,0,.45);z-index:3}
 .bocadillo b{color:var(--tinta);display:block;margin-bottom:2px}
 .pista{position:absolute;left:18px;bottom:12px;font-size:12px;color:var(--tinta-3)}
+@media (max-width:640px){
+  .sala{min-height:0;padding:4px 4px 30px}
+  .asiento .ini{font-size:22px} .asiento .nom{font-size:21px} .asiento .est{display:none}
+  .centro-titulo{font-size:22px} .centro-texto{font-size:20px}
+  .asiento .aro,.asiento .onda{r:36} .asiento .luzasiento{r:9}
+  .cab .marca span{display:none}
+}
 
 .balance{display:grid;gap:14px;align-content:start}
 .tarjeta{background:var(--pano);border:1px solid var(--filo);border-radius:var(--r-l);padding:18px 20px}
