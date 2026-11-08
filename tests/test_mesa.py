@@ -214,3 +214,23 @@ class TestObservacion(unittest.TestCase):
             self.assertTrue(props[0]["observacion"])
             self.assertFalse(props[0]["ejecutada"])
             self.assertEqual(e["posiciones"], {})
+
+
+class TestRobustez(unittest.TestCase):
+    def test_fallo_en_un_debate_no_para_el_ciclo(self):
+        datos = TestCicloCompleto().datos()
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "IA_PROVEEDOR", "ninguna"), \
+             mock.patch("mesa.agentes.news.analizar", side_effect=RuntimeError("caída de prueba")):
+            alm = AlmacenLocal(d)
+            e = ciclo.ejecutar(alm, datos, ["XUSDT"], datos["BTCUSDT"][-1][0] + H)
+            agentes = [c["agente"] for c in alm.tabla("chat")]
+            self.assertIn("SISTEMA", agentes)
+            self.assertEqual(e["ciclos"], 1)           # el ciclo terminó y guardó el estado
+            self.assertEqual(len(alm.tabla("curva")), 1)
+
+    def test_moneda_bajista_no_se_compra(self):
+        e = dict(posiciones={}, enfriamiento={})
+        plan = dict(valido=True, rr=2.0, tec=dict(tendencia="bajista", sobre_ema200=False))
+        ok, mot = riesgo.prefiltro(e, "XUSDT", plan, 0)
+        self.assertFalse(ok)
+        self.assertIn("tendencia", mot)

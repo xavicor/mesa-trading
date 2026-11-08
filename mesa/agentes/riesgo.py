@@ -41,6 +41,8 @@ def prefiltro(estado, simbolo, plan, t_ms):
         return False, f"ya se debatió hace poco (espera {round((hasta - t_ms) / 3_600_000, 1)} h)"
     if not plan["valido"]:
         return False, plan["motivo"]
+    if config.EXIGIR_TENDENCIA_PROPIA and not (plan["tec"]["tendencia"] == "alcista" and plan["tec"]["sobre_ema200"]):
+        return False, "la moneda no está en tendencia alcista propia (solo se compran subidas a favor de tendencia)"
     if plan["rr"] < config.RR_MIN:
         return False, f"beneficio/riesgo neto {plan['rr']} < {config.RR_MIN}"
     return True, ""

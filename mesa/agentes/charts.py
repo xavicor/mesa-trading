@@ -14,6 +14,7 @@ def tecnico(velas):
         atr=a, rsi=round(rsi(c)[-1], 1), ema50=e50, ema200=e200,
         dist_ema50_atr=round((c[-1] - e50) / a, 2) if a else 0,
         tendencia="alcista" if e50 > e200 else "bajista",
+        sobre_ema200=c[-1] > e200,
         mecha_sup=round((ult[2] - max(ult[1], ult[4])) / rango, 2) if rango else 0,
     )
 
