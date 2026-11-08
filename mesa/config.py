@@ -16,7 +16,7 @@ def _limpiar_clave(valor, prefijo):
 
 def diagnostico_clave(valor):
     """Describe una clave SIN revelarla (para los registros)."""
-    return (f"longitud {len(valor)}, prefijo '{valor[:10]}', solo ASCII: {valor.isascii()}, "
+    return (f"longitud {len(valor)}, prefijo '{valor[:10] if valor.startswith("sb_secret_") else valor[:4]}', solo ASCII: {valor.isascii()}, "
             f"espacios: {any(c.isspace() for c in valor)}")
 
 # --- Conexiones (las públicas pueden ir aquí; las secretas, solo por entorno) ---
