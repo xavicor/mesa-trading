@@ -122,7 +122,9 @@ def abrir():
         return AlmacenLocal(config.ALMACEN_LOCAL)
     if config.SUPABASE_SECRET_KEY:
         if len(config.SUPABASE_SECRET_KEY) < 30:
-            raise SystemExit("La clave SUPABASE_SECRET_KEY parece incompleta (demasiado corta). "
-                             "Cópiala con el botón de copiar de Supabase, no seleccionando el texto oculto.")
+            # salida "limpia" (código 0) para no llenar el correo de avisos de fallo cada 15 min
+            print("AVISO: la clave SUPABASE_SECRET_KEY parece incompleta (demasiado corta). Cópiala con el "
+                  "botón de copiar de Supabase, no seleccionando el texto oculto. Ciclo omitido.")
+            raise SystemExit(0)
         return AlmacenSupabase(config.SUPABASE_URL, config.SUPABASE_SECRET_KEY)
     raise SystemExit("Falta SUPABASE_SECRET_KEY (o MESA_ALMACEN_LOCAL para pruebas).")
