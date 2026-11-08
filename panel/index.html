@@ -267,7 +267,8 @@ function pintarMesa(agentes, chatReciente) {
   const tarjetaCentro = ultimoJefe ? cripto(ultimoJefe.simbolo) || "Mesa" : "Mesa";
   s += `<text class="centro-titulo" x="400" y="236">${esc(tarjetaCentro === "Mesa" ? "La mesa está reunida" : "Último debate: " + tarjetaCentro)}</text>`;
   const resumen = ultimoJefe ? ultimoJefe.mensaje.replace(/^[A-Z0-9]+:\s*/, "") : "Esperando la primera candidata.";
-  partirTexto(resumen, 46).slice(0, 3).forEach((l, i) => s += `<text class="centro-texto" x="400" y="${262 + i * 18}">${esc(l)}</text>`);
+  const movil = innerWidth < 640;
+  partirTexto(resumen, movil ? 30 : 46).slice(0, 3).forEach((l, i) => s += `<text class="centro-texto" x="400" y="${(movil ? 272 : 262) + i * (movil ? 26 : 18)}">${esc(l)}</text>`);
   for (const a of AGENTES) {
     const [x, y] = ASIENTOS[a], f = por[a] || {}, est = (f.estado || "en espera").toLowerCase();
     const arriba = y < 258;
@@ -276,7 +277,7 @@ function pintarMesa(agentes, chatReciente) {
       <circle class="aro" cx="${x}" cy="${y}" r="27"/>
       <text class="ini" x="${x}" y="${y}">${INI[a]}</text>
       <circle class="luzasiento ${TONO(est)}" cx="${x + 20}" cy="${y - 20}" r="6"/>
-      <text class="nom" x="${x}" y="${arriba ? y - 38 : y + 45}">${a === "EJECUCIÓN" ? "EJECUCIÓN" : a}</text>
+      <text class="nom" x="${x}" y="${arriba ? y - (innerWidth < 640 ? 46 : 38) : y + (innerWidth < 640 ? 60 : 45)}">${a === "EJECUCIÓN" ? "EJECUCIÓN" : a}</text>
       <text class="est" x="${x}" y="${arriba ? y - 53 : y + 60}">${esc(est)}</text></g>`;
   }
   const svg = $("mesa"); svg.innerHTML = s;
