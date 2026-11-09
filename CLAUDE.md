@@ -24,8 +24,19 @@ mesa/agentes/         un módulo por agente: scout, charts, news, sentimiento, e
 mesa/evaluador.py     sigue cada propuesta 48 h ("qué habría pasado") para medir a cada agente
 mesa/ciclo.py         orquesta un ciclo completo
 panel/index.html      panel web (HTML+JS sin dependencias)
-tests/test_mesa.py    pruebas (python -m unittest discover -s tests -t .)
+tests/test_mesa.py    30 pruebas (python -m unittest discover -s tests -t .)
 ```
+
+## Dos carteras (desde 09/11/2026 06:17)
+- **Spot** (`estado.posiciones`): solo largos; con BTC bajista no opera.
+- **Futuros x5** (`estado.futuros`): largos con BTC alcista, **cortos** con BTC bajista (`riesgo.direccion`).
+  Mismo riesgo por operación (1 % hasta el stop); nocional máx. 100 % del capital por posición; garantía =
+  nocional/5. Comisión 0,05 % + deslizamiento 0,05 % por lado; financiación real cada 8 h
+  (`www.binance.com/fapi/v1/premiumIndex`; `fapi.binance.com` da 451) o 0,01 % por defecto; liquidación a
+  ~19,5 % en contra (margen de mantenimiento 0,5 %), siempre más allá del stop. Precios: velas de spot.
+- Una sola decisión del JEFE (COMPRAR en largo / VENDER en corto) se aplica en las carteras que puedan.
+- `curva.futuros`, `operaciones.cartera/lado/apalancamiento/financiacion`, `propuestas.lado`.
+- Universo sin acciones tokenizadas (MUB, CRCLB, terminadas en B...).
 
 ## Orden de un ciclo
 EJECUCIÓN vigila stops/objetivos vela a vela → RIESGO (filtro BTC, pérdida diaria, nº posiciones) →
