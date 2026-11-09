@@ -29,10 +29,15 @@ def enviar(texto):
         {"phone": TELEFONO, "text": texto[:1500], "apikey": APIKEY})
     try:
         with urllib.request.urlopen(url, timeout=25) as r:
-            cuerpo = r.read().decode("utf-8", "ignore").lower()
-            return r.status == 200 and "error" not in cuerpo
+            cuerpo = re.sub(r"<[^>]+>", " ", r.read().decode("utf-8", "ignore"))
+            cuerpo = re.sub(r"\s+", " ", cuerpo).strip()
+            ok = r.status == 200 and ("queued" in cuerpo.lower() or "sent" in cuerpo.lower()
+                                      or "enviado" in cuerpo.lower())
+            if not ok:
+                print(f"Respuesta de CallMeBot ({r.status}): {cuerpo.replace(APIKEY, '***')[:300]}")
+            return ok
     except Exception as e:
-        print(f"Aviso de WhatsApp no enviado: {e}")
+        print(f"Aviso de WhatsApp no enviado: {str(e).replace(APIKEY, '***')}")
         return False
 
 
