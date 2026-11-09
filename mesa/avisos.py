@@ -29,8 +29,10 @@ APIKEY = re.sub(r"\D", "", os.getenv("CALLMEBOT_APIKEY") or "")
 
 def diagnostico():
     """Describe teléfono y clave sin revelarlos."""
-    return (f"teléfono: {len(TELEFONO)} caracteres, empieza por {TELEFONO[:3]!r}; "
-            f"clave: {len(APIKEY)} dígitos")
+    import hashlib
+    h = lambda v: hashlib.sha256(v.encode()).hexdigest()[:8]
+    return (f"teléfono: {len(TELEFONO)} caracteres, empieza por {TELEFONO[:3]!r}, huella {h(TELEFONO)}; "
+            f"clave: {len(APIKEY)} dígitos, huella {h(APIKEY)}")
 
 
 def activos():
