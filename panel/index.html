@@ -14,7 +14,7 @@
   color-scheme:dark;
   --noche:#0c1626; --pano:#132036; --pano-2:#182a45; --filo:#243957; --filo-2:#2e4770;
   --tinta:#e9eef6; --tinta-2:#b4c2d6; --tinta-3:#7f93b0;
-  --laton:#c98500; --laton-claro:#f0c463; --azul:#3987e5;
+  --laton:#c98500; --laton-claro:#f0c463; --azul:#3987e5; --agua:#199e70;
   --bien:#3fbf8a; --mal:#ef6b6b; --aviso:#e8b04a;
   --r-s:6px; --r-m:10px; --r-l:16px;
   font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -76,6 +76,13 @@ main{max-width:1440px;margin:0 auto;padding:22px clamp(16px,3vw,32px) 48px;displ
 .tarjeta .sub{color:var(--tinta-3);font-size:13px;margin:0 0 14px}
 .valor-grande{font-size:clamp(34px,4vw,46px);font-weight:600;letter-spacing:-.5px;line-height:1.05}
 .valor-grande small{font-size:16px;color:var(--tinta-3);font-weight:500;margin-left:6px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.trio div{border-top:3px solid var(--filo-2);padding-top:8px;min-width:0}
+.trio .m{border-color:var(--laton)} .trio .f{border-color:var(--agua)} .trio .b{border-color:var(--azul)}
+.trio span{display:block;font-size:12px;color:var(--tinta-3);min-height:32px}
+.trio strong{display:block;font-size:clamp(19px,2vw,24px);font-weight:600}
+.trio em{font-style:normal;font-size:14px}
+@media (max-width:420px){.trio{grid-template-columns:1fr}.trio span{min-height:0}}
 .duelo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .duelo div{border-top:3px solid var(--filo-2);padding-top:8px}
 .duelo .m{border-color:var(--laton)} .duelo .b{border-color:var(--azul)}
@@ -171,9 +178,18 @@ footer{max-width:1440px;margin:0 auto;padding:0 clamp(16px,3vw,32px) 32px;color:
     <h3>Cómo opera</h3>
     <ul>
       <li>Mira el mercado <b>cada 15 minutos</b>, con velas de 15 minutos.</li>
-      <li>Busca <b>subidas con fuerza</b> (volumen raro o un buen arreón) en criptos que ya están en tendencia alcista. Solo compra; no apuesta a la baja.</li>
+      <li>Busca <b>subidas con fuerza</b> (volumen raro o un buen arreón) en criptos que ya están en tendencia alcista. Con BTC bajista, en futuros busca lo contrario: caídas fuertes en criptos en tendencia bajista, para ir en corto.</li>
       <li>Cada operación tiene un <b>stop</b> de entre el 1,2 % y el 7 % por debajo de la entrada y un <b>objetivo</b> de entre el 4 % y el 10 % por encima. Si en 48 horas no ha tocado ninguno de los dos, vende.</li>
-      <li>Hace <b>pocas operaciones</b>: como mucho unas pocas al día, y ninguna si BTC está bajista.</li>
+      <li>Hace <b>pocas operaciones</b>: como mucho unas pocas al día. En spot, ninguna si BTC está bajista.</li>
+    </ul>
+
+    <h3>Dos carteras: spot y futuros x5</h3>
+    <p>La mesa decide una vez y cada decisión se aplica en dos carteras ficticias de 1.000 USDT, para comparar:</p>
+    <ul>
+      <li><b>Spot</b>: solo compra. Con BTC bajista no opera.</li>
+      <li><b>Futuros x5</b>: con BTC alcista abre largos (apuesta a que sube) y con BTC bajista abre <b>cortos</b> (apuesta a que baja). Cada posición inmoviliza solo el 20 % de su tamaño como garantía.</li>
+      <li>En las dos se arriesga lo mismo por operación: <b>el 1 % del capital</b> hasta el stop. El x5 no aumenta ese riesgo; permite posiciones más grandes con menos dinero inmovilizado.</li>
+      <li>En futuros se simulan la <b>financiación</b> cada 8 horas y la <b>liquidación</b>: si el precio fuera un 19,5 % en contra, se perdería la garantía. Los stops están siempre mucho antes.</li>
     </ul>
 
     <h3>Por qué no scalping</h3>
@@ -187,8 +203,8 @@ footer{max-width:1440px;margin:0 auto;padding:0 clamp(16px,3vw,32px) 32px;color:
       <dt>SENTIMIENTO</dt><dd>Lee lo que se dice en X y avisa si huele a euforia o a inflado.</dd>
       <dt>ESCÉPTICO</dt><dd>Lleva la contraria: busca motivos para no entrar.</dd>
       <dt>RIESGO</dt><dd>Tiene veto. Arriesga como mucho el 1 % del capital por operación, limita a 4 posiciones y frena si BTC está bajista o si el día va mal.</dd>
-      <dt>JEFE</dt><dd>Escucha a todos y decide comprar, esperar o pasar, con una frase que lo justifique.</dd>
-      <dt>EJECUCIÓN</dt><dd>Compra y vende (en simulación, con comisiones incluidas) y vigila stops y objetivos.</dd>
+      <dt>JEFE</dt><dd>Escucha a todos y decide comprar (o vender en corto), esperar o pasar, con una frase que lo justifique.</dd>
+      <dt>EJECUCIÓN</dt><dd>Abre y cierra las posiciones en las dos carteras (en simulación, con comisiones incluidas) y vigila stops, objetivos y liquidación.</dd>
     </dl>
 
     <h3>Modo observación</h3>
@@ -208,12 +224,12 @@ footer{max-width:1440px;margin:0 auto;padding:0 clamp(16px,3vw,32px) 32px;color:
 
     <div class="balance">
       <div class="tarjeta">
-        <h2>Cartera de la mesa</h2>
-        <p class="sub" id="inicio-txt">Empezó con 1.000 USDT</p>
-        <div class="valor-grande cifra" id="v-valor">—<small>USDT</small></div>
-        <div class="duelo">
-          <div class="m"><span>Rentabilidad de la mesa</span><strong class="cifra" id="v-rmesa">—</strong></div>
-          <div class="b"><span>Si solo hubiera comprado BTC</span><strong class="cifra" id="v-rbtc">—</strong></div>
+        <h2>Carteras de la mesa</h2>
+        <p class="sub" id="inicio-txt">Cada una empezó con 1.000 USDT</p>
+        <div class="trio">
+          <div class="m"><span>Spot · solo compras</span><strong class="cifra" id="v-valor">—</strong><em class="cifra" id="v-rmesa">—</em></div>
+          <div class="f"><span>Futuros x5 · compras y cortos</span><strong class="cifra" id="v-fut">—</strong><em class="cifra" id="v-rfut">—</em></div>
+          <div class="b"><span>Si solo hubiera comprado BTC</span><strong class="cifra" id="v-btcv">—</strong><em class="cifra" id="v-rbtc">—</em></div>
         </div>
       </div>
       <div class="tarjeta">
@@ -235,8 +251,8 @@ footer{max-width:1440px;margin:0 auto;padding:0 clamp(16px,3vw,32px) 32px;color:
 
   <section class="tarjeta" aria-label="Evolución de la cartera">
     <div class="cabecera-graf">
-      <h2>Evolución frente a mantener BTC</h2>
-      <div class="leyenda"><span><i style="background:var(--laton)"></i>Mesa</span><span><i style="background:var(--azul)"></i>Mantener BTC</span></div>
+      <h2>Evolución de las carteras frente a mantener BTC</h2>
+      <div class="leyenda"><span><i style="background:var(--laton)"></i>Spot</span><span><i style="background:var(--agua)"></i>Futuros x5</span><span><i style="background:var(--azul)"></i>Mantener BTC</span></div>
       <div class="rangos" id="rangos" role="group" aria-label="Periodo">
         <button data-h="24" aria-pressed="false">24 h</button><button data-h="72" aria-pressed="false">3 días</button><button data-h="0" aria-pressed="true">Todo</button>
       </div>
@@ -358,20 +374,24 @@ function pintarBalance(estado, ops, chatReciente) {
   const e = estado?.datos || {};
   const valor = e.valor ?? SALDO_INICIAL, btc = curva.at(-1)?.btc ?? SALDO_INICIAL;
   const rM = (valor / SALDO_INICIAL - 1) * 100, rB = (btc / SALDO_INICIAL - 1) * 100;
-  $("v-valor").innerHTML = `${num(valor)}<small>USDT</small>`;
+  const f = e.futuros, vf = f?.valor ?? null, rF = vf == null ? null : (vf / SALDO_INICIAL - 1) * 100;
+  $("v-valor").textContent = num(valor);
   $("v-rmesa").innerHTML = `<span class="${clase(rM)}">${signo(rM)}</span>`;
+  $("v-fut").textContent = vf == null ? "—" : num(vf);
+  $("v-rfut").innerHTML = rF == null ? "empieza en la próxima reunión" : `<span class="${clase(rF)}">${signo(rF)}</span>`;
+  $("v-btcv").textContent = num(btc);
   $("v-rbtc").innerHTML = `<span class="${clase(rB)}">${signo(rB)}</span>`;
-  $("inicio-txt").textContent = e.inicio_ms ? `Empezó con ${num(SALDO_INICIAL, 0)} USDT el ${hora(e.inicio_ms)}` : `Empieza con ${num(SALDO_INICIAL, 0)} USDT`;
+  $("inicio-txt").textContent = `Cada una empezó con ${num(SALDO_INICIAL, 0)} USDT · spot desde el ${e.inicio_ms ? hora(e.inicio_ms) : "—"}` + (f?.inicio_ms ? `, futuros desde el ${hora(f.inicio_ms)}` : "");
   const gan = ops.filter(o => o.resultado > 0).length, tot = ops.reduce((a, o) => a + Number(o.resultado), 0);
   $("v-ops").innerHTML = ops.length ? `${ops.length} <span class="${clase(tot)}" style="font-size:13px">(${signo(tot, 2, " USDT")})</span>` : "0";
   $("v-acierto").textContent = ops.length ? `${num(100 * gan / ops.length, 0)} %` : "—";
   let pico = SALDO_INICIAL, dd = 0; for (const p of curva) { pico = Math.max(pico, p.valor); dd = Math.max(dd, 1 - p.valor / pico); }
   $("v-dd").innerHTML = `<span class="${dd > 0 ? "down" : ""}">${dd > 0 ? "−" : ""}${num(dd * 100)} %</span>`;
   $("v-cash").textContent = `${num(e.saldo ?? SALDO_INICIAL)} USDT`;
-  $("v-pos").textContent = `${Object.keys(e.posiciones || {}).length} de 4`;
+  $("v-pos").textContent = `${Object.keys(e.posiciones || {}).length} spot · ${Object.keys(f?.posiciones || {}).length} futuros`;
   const g = e.gasto_ia || {};
   $("v-ia").textContent = e.modo_ia === "reglas" ? "sin IA (reglas)" : `${num(g.total_usd || 0)} de 5 $`;
-  const j = chatReciente.find(m => m.agente === "JEFE" && /COMPRAR|ESPERAR|PASAR/.test(m.mensaje));
+  const j = chatReciente.find(m => m.agente === "JEFE" && /COMPRAR|VENDER|ESPERAR|PASAR/.test(m.mensaje));
   $("v-decision").innerHTML = j ? `<q>${esc(j.mensaje)}</q><span>${hora(j.t)}</span>` : `<q>Todavía no ha decidido ninguna operación.</q><span>Decide cuando una candidata supera los filtros de RIESGO.</span>`;
   const mins = e.ultimo_ciclo_ms ? Math.round((Date.now() - e.ultimo_ciclo_ms) / 60000) : null;
   const vivo = mins != null && mins <= 40;
@@ -406,18 +426,29 @@ async function cargarChat(reiniciar) {
 
 /* ---------- tablas ---------- */
 function pintarPosiciones(estado) {
-  const e = estado?.datos || {}, pos = e.posiciones || {}, pr = e.precios_pos || {}, k = Object.keys(pos);
-  if (!k.length) { $("posiciones").innerHTML = `<div class="vacio">Ninguna. Todo el capital está en liquidez.</div>`; return; }
+  const e = estado?.datos || {}, filas = [];
+  for (const [s, p] of Object.entries(e.posiciones || {})) filas.push({s, p, cartera: "Spot", lado: "largo", a: (e.precios_pos || {})[s] ?? p.ultimo});
+  const f = e.futuros || {};
+  for (const [s, p] of Object.entries(f.posiciones || {})) filas.push({s, p, cartera: `Futuros x${p.apalancamiento}`, lado: p.lado, a: (f.precios_pos || {})[s] ?? p.ultimo});
+  if (!filas.length) { $("posiciones").innerHTML = `<div class="vacio">Ninguna. Todo el capital está en liquidez.</div>`; return; }
   $("posiciones").innerHTML = `<table><thead><tr><th>Cripto</th><th class="r">Entrada</th><th class="r">Ahora</th><th class="r">Stop</th><th class="r">Objetivo</th><th class="r">Resultado</th></tr></thead><tbody>` +
-    k.map(s => { const p = pos[s], a = pr[s] ?? p.ultimo, r = p.cantidad * a - p.coste, avance = Math.max(0, Math.min(1, (a - p.stop) / (p.objetivo - p.stop)));
-      return `<tr><td><b>${cripto(s)}</b><div class="nota" style="margin:0">desde ${horaCorta(p.t)}</div></td><td class="r cifra">${precio(p.entrada)}</td><td class="r cifra">${precio(a)}</td>
-        <td class="r cifra">${precio(p.stop)}${p.stop >= p.entrada ? '<div class="nota" style="margin:0">sin riesgo</div>' : ""}</td><td class="r cifra">${precio(p.objetivo)}</td>
-        <td class="r cifra ${clase(r)}">${signo(r, 2, "")}<div class="barra" title="Distancia recorrida del stop al objetivo"><i style="width:${(avance * 100).toFixed(0)}%"></i></div></td></tr>`; }).join("") + `</tbody></table>`;
+    filas.map(({s, p, cartera, lado, a}) => {
+      const k = lado === "largo" ? 1 : -1;
+      const r = cartera === "Spot" ? p.cantidad * a - p.coste : k * p.cantidad * (a - p.entrada) - (p.financiacion || 0) - (p.comision_entrada || 0);
+      const base = cartera === "Spot" ? p.coste : p.margen;
+      const avance = Math.max(0, Math.min(1, k * (a - p.stop) / (k * (p.objetivo - p.stop))));
+      const sinRiesgo = k * (p.stop - p.entrada) >= 0;
+      return `<tr><td><b>${cripto(s)}</b> <span class="etiqueta ${lado === "corto" ? "no" : "si"}">${lado === "corto" ? "corto" : "largo"}</span>
+        <div class="nota" style="margin:0">${cartera} · desde ${horaCorta(p.t)}</div></td><td class="r cifra">${precio(p.entrada)}</td><td class="r cifra">${precio(a)}</td>
+        <td class="r cifra">${precio(p.stop)}${sinRiesgo ? '<div class="nota" style="margin:0">sin riesgo</div>' : ""}</td><td class="r cifra">${precio(p.objetivo)}</td>
+        <td class="r cifra ${clase(r)}">${signo(r, 2, "")}<div class="nota" style="margin:0">${signo(100 * r / base, 1)}${cartera === "Spot" ? "" : " s/ garantía"}</div>
+        <div class="barra" title="Recorrido del stop al objetivo"><i style="width:${(avance * 100).toFixed(0)}%"></i></div></td></tr>`; }).join("") +
+    `</tbody></table>` + (Object.keys(f.posiciones || {}).length ? `<p class="nota">En futuros, el resultado incluye comisiones y financiación; el porcentaje es sobre la garantía (x5).</p>` : "");
 }
 function pintarOperaciones(ops) {
   if (!ops.length) { $("operaciones").innerHTML = `<div class="vacio">Aún no se ha cerrado ninguna operación.</div>`; return; }
-  $("operaciones").innerHTML = `<table><thead><tr><th>Cripto</th><th>Abierta</th><th>Cerrada</th><th class="r">Entrada</th><th class="r">Salida</th><th class="r">Importe</th><th class="r">Resultado</th><th class="r">En R</th><th>Motivo</th></tr></thead><tbody>` +
-    ops.map(o => `<tr><td><b>${cripto(o.simbolo)}</b></td><td>${hora(o.entrada_t)}</td><td>${hora(o.salida_t)}</td><td class="r cifra">${precio(o.entrada)}</td><td class="r cifra">${precio(o.salida)}</td>
+  $("operaciones").innerHTML = `<table><thead><tr><th>Cripto</th><th>Cartera</th><th>Abierta</th><th>Cerrada</th><th class="r">Entrada</th><th class="r">Salida</th><th class="r">Importe / garantía</th><th class="r">Resultado</th><th class="r">En R</th><th>Motivo</th></tr></thead><tbody>` +
+    ops.map(o => `<tr><td><b>${cripto(o.simbolo)}</b></td><td>${o.cartera === "futuros" ? `Futuros x${num(o.apalancamiento, 0)} · ${o.lado}` : "Spot"}</td><td>${hora(o.entrada_t)}</td><td>${hora(o.salida_t)}</td><td class="r cifra">${precio(o.entrada)}</td><td class="r cifra">${precio(o.salida)}</td>
       <td class="r cifra">${num(o.coste)}</td><td class="r cifra ${clase(o.resultado)}">${signo(o.resultado, 2, "")} <span class="nota">${signo(o.pct)}</span></td>
       <td class="r cifra ${clase(o.r)}">${signo(o.r, 2, "")}</td><td>${esc(o.motivo)}</td></tr>`).join("") + `</tbody></table>`;
 }
@@ -425,8 +456,8 @@ function acierto(a, p) {
   if (!["GANA","PIERDE"].includes(p.resultado)) return null;
   const g = p.resultado === "GANA";
   if (a === "ESCÉPTICO") { const v = p.esceptico?.veredicto; return v ? (v === "PASA") !== g : null; }
-  if (a === "JEFE") { const d = p.jefe?.decision; return d ? (d === "COMPRAR") === g : null; }
-  if (a === "NEWS" || a === "SENTIMIENTO") { const x = (a === "NEWS" ? p.news : p.sentimiento)?.puntuacion || 0; return x === 0 ? null : (x > 0) === g; }
+  if (a === "JEFE") { const d = p.jefe?.decision; return d ? ["COMPRAR","VENDER"].includes(d) === g : null; }
+  if (a === "NEWS" || a === "SENTIMIENTO") { let x = (a === "NEWS" ? p.news : p.sentimiento)?.puntuacion || 0; if (p.lado === "corto") x = -x; return x === 0 ? null : (x > 0) === g; }
   if (a === "CHARTS") return g;
   return null;
 }
@@ -444,9 +475,9 @@ function pintarPropuestas(props) {
   if (!props.length) { $("propuestas").innerHTML = `<div class="vacio">Ninguna candidata ha llegado aún a debate. Primero tiene que pasar los filtros de CHARTS y RIESGO.</div>`; return; }
   const nota = x => x == null ? "—" : `<span class="${clase(x)}">${x > 0 ? "+" : ""}${x}</span>`;
   $("propuestas").innerHTML = `<table><thead><tr><th>Cuándo</th><th>Cripto</th><th class="r">B/R neto</th><th class="r">News</th><th class="r">Redes</th><th>Escéptico</th><th>Jefe</th><th>Compra</th><th>Qué pasó</th></tr></thead><tbody>` +
-    props.map(p => `<tr><td>${hora(p.t)}</td><td><b>${cripto(p.simbolo)}</b><div class="nota" style="margin:0">${esc(p.motivo_scout)}</div></td><td class="r cifra">${num(p.rr)}</td>
+    props.map(p => `<tr><td>${hora(p.t)}</td><td><b>${cripto(p.simbolo)}</b> ${p.lado === "corto" ? '<span class="etiqueta no">corto</span>' : ""}<div class="nota" style="margin:0">${esc(p.motivo_scout)}</div></td><td class="r cifra">${num(p.rr)}</td>
       <td class="r cifra">${nota(p.news?.puntuacion)}</td><td class="r cifra">${nota(p.sentimiento?.puntuacion)}</td><td>${esc(p.esceptico?.veredicto || "—")}</td>
-      <td title="${esc(p.jefe?.frase)}">${esc(p.jefe?.decision || "—")}</td>
+      <td title="${esc(p.jefe?.frase)}">${esc(p.jefe?.decision === "VENDER" ? "VENDER (corto)" : p.jefe?.decision || "—")}</td>
       <td>${p.ejecutada ? '<span class="etiqueta si">Sí</span>' : p.observacion ? '<span class="etiqueta obs" title="No se podía comprar: solo se observó">Observada</span>' : '<span class="etiqueta">No</span>'}</td>
       <td>${p.resultado ? `<span class="etiqueta ${p.resultado === "GANA" ? "si" : p.resultado === "PIERDE" ? "no" : ""}">${p.resultado === "GANA" ? "Ganaba" : p.resultado === "PIERDE" ? "Perdía" : "Neutra"} ${signo(p.r, 1, "R")}</span>` : '<span class="nota">en seguimiento</span>'}</td></tr>`).join("") + `</tbody></table>`;
 }
@@ -457,22 +488,26 @@ function pintarGrafica() {
   let d = curva;
   if (rangoH && d.length) { const lim = new Date(d.at(-1).t) - rangoH * 3600e3; d = d.filter(p => new Date(p.t) >= lim); }
   if (d.length < 2) { svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = `<text x="${m.l}" y="60" fill="#7f93b0" font-size="13" font-family="IBM Plex Sans">La línea aparece a partir de la segunda reunión de la mesa.</text>`; return; }
-  const xs = d.map(p => +new Date(p.t)), vals = d.flatMap(p => [p.valor, p.btc ?? p.valor, SALDO_INICIAL]);
+  const xs = d.map(p => +new Date(p.t)), vals = d.flatMap(p => [p.valor, p.btc ?? p.valor, p.futuros ?? p.valor, SALDO_INICIAL]);
   let lo = Math.min(...vals), hi = Math.max(...vals); const pad = Math.max((hi - lo) * .15, SALDO_INICIAL * .004); lo -= pad; hi += pad;
   const X = t => m.l + (t - xs[0]) / (xs.at(-1) - xs[0] || 1) * (W - m.l - m.r), Y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
   let g = "";
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4; g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1d2f4b"/><text x="${m.l - 8}" y="${Y(v) + 4}" fill="#7f93b0" font-size="11" text-anchor="end" font-family="IBM Plex Sans Condensed">${num(v, 0)}</text>`; }
   const n = Math.min(6, d.length); for (let i = 0; i < n; i++) { const t = xs[0] + (xs.at(-1) - xs[0]) * i / (n - 1 || 1); g += `<text x="${X(t)}" y="${H - 8}" fill="#7f93b0" font-size="11" text-anchor="middle" font-family="IBM Plex Sans">${hora(t)}</text>`; }
-  const ruta = k => d.map((p, i) => `${i ? "L" : "M"}${X(xs[i]).toFixed(1)},${Y(p[k] ?? p.valor).toFixed(1)}`).join("");
-  const u = d.at(-1); let y1 = Y(u.valor), y2 = Y(u.btc ?? u.valor); if (Math.abs(y1 - y2) < 16) { const mid = (y1 + y2) / 2, arr = u.valor >= (u.btc ?? 0); y1 = mid + (arr ? -9 : 9); y2 = mid + (arr ? 9 : -9); }
+  const ruta = k => { let out = "", primero = true; d.forEach((p, i) => { const v = p[k]; if (v == null) return; out += `${primero ? "M" : "L"}${X(xs[i]).toFixed(1)},${Y(v).toFixed(1)}`; primero = false; }); return out; };
+  const u = d.at(-1);
+  // etiquetas directas al final de cada línea, separadas para que no se pisen
+  const etq = [{k:"valor", txt:"Spot", col:"#e9eef6"}, {k:"futuros", txt:"Futuros", col:"#b4c2d6"}, {k:"btc", txt:"BTC", col:"#b4c2d6"}]
+    .filter(e => u[e.k] != null).map(e => ({...e, y: Y(u[e.k]), v: u[e.k]})).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < etq.length; i++) if (etq[i].y - etq[i - 1].y < 15) etq[i].y = etq[i - 1].y + 15;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.innerHTML = g + `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(SALDO_INICIAL)}" y2="${Y(SALDO_INICIAL)}" stroke="#3a5179" stroke-dasharray="3 5"/>
     <path d="${ruta("btc")}" fill="none" stroke="#3987e5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="${ruta("futuros")}" fill="none" stroke="#199e70" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     <path d="${ruta("valor")}" fill="none" stroke="#c98500" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <text x="${W - m.r + 10}" y="${y1 + 4}" fill="#e9eef6" font-size="12" font-family="IBM Plex Sans">Mesa ${num(u.valor, 0)}</text>
-    <text x="${W - m.r + 10}" y="${y2 + 4}" fill="#b4c2d6" font-size="12" font-family="IBM Plex Sans">BTC ${num(u.btc, 0)}</text>
+    ${etq.map(e => `<text x="${W - m.r + 10}" y="${e.y + 4}" fill="${e.col}" font-size="12" font-family="IBM Plex Sans">${e.txt} ${num(e.v, 0)}</text>`).join("")}
     <line id="cruz" y1="${m.t}" y2="${H - m.b}" stroke="#4d6690" visibility="hidden"/>
-    <circle id="c1" r="4.5" fill="#c98500" stroke="#132036" stroke-width="2" visibility="hidden"/><circle id="c2" r="4.5" fill="#3987e5" stroke="#132036" stroke-width="2" visibility="hidden"/>
+    <circle id="c1" r="4.5" fill="#c98500" stroke="#132036" stroke-width="2" visibility="hidden"/><circle id="c2" r="4.5" fill="#3987e5" stroke="#132036" stroke-width="2" visibility="hidden"/><circle id="c3" r="4.5" fill="#199e70" stroke="#132036" stroke-width="2" visibility="hidden"/>
     <rect id="zona" x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/>`;
   const tip = $("tip"), zona = svg.querySelector("#zona");
   zona.onmousemove = ev => {
@@ -481,12 +516,12 @@ function pintarGrafica() {
     const p = d[i], cx = X(xs[i]);
     for (const [id, a, b] of [["cruz","x1",cx],["cruz","x2",cx]]) svg.querySelector("#" + id).setAttribute(a, b);
     svg.querySelector("#cruz").setAttribute("visibility", "visible");
-    for (const [id, k] of [["c1","valor"],["c2","btc"]]) { const c = svg.querySelector("#" + id); c.setAttribute("cx", cx); c.setAttribute("cy", Y(p[k] ?? p.valor)); c.setAttribute("visibility", "visible"); }
-    const rm = (p.valor / SALDO_INICIAL - 1) * 100, rb = ((p.btc ?? p.valor) / SALDO_INICIAL - 1) * 100;
-    tip.innerHTML = `<div style="margin-bottom:4px">${hora(p.t)}</div><div><span class="sw" style="background:#c98500"></span>Mesa <b class="cifra">${num(p.valor)}</b> <span class="${clase(rm)}">${signo(rm)}</span></div><div><span class="sw" style="background:#3987e5"></span>BTC <b class="cifra">${num(p.btc)}</b> <span class="${clase(rb)}">${signo(rb)}</span></div>`;
+    for (const [id, k] of [["c1","valor"],["c2","btc"],["c3","futuros"]]) { const c = svg.querySelector("#" + id); if (p[k] == null) { c.setAttribute("visibility", "hidden"); continue; } c.setAttribute("cx", cx); c.setAttribute("cy", Y(p[k])); c.setAttribute("visibility", "visible"); }
+    const fila = (col, nom, v) => v == null ? "" : `<div><span class="sw" style="background:${col}"></span>${nom} <b class="cifra">${num(v)}</b> <span class="${clase(v - SALDO_INICIAL)}">${signo((v / SALDO_INICIAL - 1) * 100)}</span></div>`;
+    tip.innerHTML = `<div style="margin-bottom:4px">${hora(p.t)}</div>` + fila("#c98500", "Spot", p.valor) + fila("#199e70", "Futuros x5", p.futuros) + fila("#3987e5", "BTC", p.btc);
     tip.style.display = "block"; const px = cx * r.width / W; tip.style.left = Math.min(px + 14, r.width - 210) + "px"; tip.style.top = "8px";
   };
-  zona.onmouseleave = () => { tip.style.display = "none"; ["cruz","c1","c2"].forEach(id => svg.querySelector("#" + id).setAttribute("visibility", "hidden")); };
+  zona.onmouseleave = () => { tip.style.display = "none"; ["cruz","c1","c2","c3"].forEach(id => svg.querySelector("#" + id).setAttribute("visibility", "hidden")); };
 }
 $("rangos").querySelectorAll("button").forEach(b => b.onclick = () => { rangoH = +b.dataset.h; $("rangos").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); pintarGrafica(); });
 window.addEventListener("resize", () => pintarGrafica());
@@ -497,11 +532,11 @@ async function refrescar() {
       q("estado?id=eq.1&select=*").then(r => r[0]),
       q("agentes?select=*&order=orden"),
       q("operaciones?select=*&order=id.desc&limit=300"),
-      q("propuestas?select=id,t,simbolo,rr,motivo_scout,news,sentimiento,esceptico,jefe,ejecutada,observacion,resultado,r&order=id.desc&limit=300"),
-      q("curva?select=t,valor,btc&order=t.asc&limit=5000"),
+      q("propuestas?select=id,t,simbolo,lado,rr,motivo_scout,news,sentimiento,esceptico,jefe,ejecutada,observacion,resultado,r&order=id.desc&limit=300"),
+      q("curva?select=t,valor,btc,futuros&order=t.asc&limit=5000"),
       q("chat?select=t,agente,mensaje,simbolo&order=id.desc&limit=60"),
     ]);
-    curva = cv.map(p => ({t: p.t, valor: +p.valor, btc: p.btc == null ? null : +p.btc}));
+    curva = cv.map(p => ({t: p.t, valor: +p.valor, btc: p.btc == null ? null : +p.btc, futuros: p.futuros == null ? null : +p.futuros}));
     chatCache = chatReciente;
     pintarBalance(estado, ops, chatReciente); pintarMesa(agentes, chatReciente); pintarPosiciones(estado);
     pintarOperaciones(ops); pintarAporte(props); pintarPropuestas(props); pintarGrafica();
