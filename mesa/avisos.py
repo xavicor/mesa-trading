@@ -13,8 +13,24 @@ def _limpiar(valor):
     return re.sub(r"\s+", "", valor or "")
 
 
-TELEFONO = _limpiar(os.getenv("CALLMEBOT_TELEFONO"))
-APIKEY = _limpiar(os.getenv("CALLMEBOT_APIKEY"))
+def _telefono(valor):
+    """Deja solo dígitos con '+' delante (CallMeBot asocia la clave a ese número exacto)."""
+    d = re.sub(r"\D", "", valor or "")
+    if d.startswith("00"):
+        d = d[2:]
+    if len(d) == 9:  # número español sin prefijo
+        d = "34" + d
+    return "+" + d if d else ""
+
+
+TELEFONO = _telefono(os.getenv("CALLMEBOT_TELEFONO"))
+APIKEY = re.sub(r"\D", "", os.getenv("CALLMEBOT_APIKEY") or "")
+
+
+def diagnostico():
+    """Describe teléfono y clave sin revelarlos."""
+    return (f"teléfono: {len(TELEFONO)} caracteres, empieza por {TELEFONO[:3]!r}; "
+            f"clave: {len(APIKEY)} dígitos")
 
 
 def activos():
@@ -34,7 +50,7 @@ def enviar(texto):
             ok = r.status == 200 and ("queued" in cuerpo.lower() or "sent" in cuerpo.lower()
                                       or "enviado" in cuerpo.lower())
             if not ok:
-                print(f"Respuesta de CallMeBot ({r.status}): {cuerpo.replace(APIKEY, '***')[:300]}")
+                print(f"[{diagnostico()}] Respuesta de CallMeBot ({r.status}): {cuerpo.replace(APIKEY, '***')[:300]}")
             return ok
     except Exception as e:
         print(f"Aviso de WhatsApp no enviado: {str(e).replace(APIKEY, '***')}")
