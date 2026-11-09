@@ -82,6 +82,15 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
                            "Mismo riesgo por operación (1 %).".replace(",", "."))
     fut = estado.get("futuros")
     ia = IA(estado)
+    hechos = estado.setdefault("reinicios_cupo_hechos", [])
+    for dia, motivo in config.REINICIOS_CUPO.items():
+        if dia not in hechos:
+            antes = ia.gasto["debates_dia"].get(dia, 0)
+            ia.gasto["debates_dia"][dia] = 0
+            hechos.append(dia)
+            mesa.decir("RIESGO", f"Cupo de debates del {dia} reiniciado ({antes} → 0): {motivo}. "
+                                 f"El gasto real de IA se mantiene ({ia.gasto['total_usd']:.2f} $ de "
+                                 f"{config.PRESUPUESTO_IA_USD:.0f} $).", estado="ok")
 
     # 1) EJECUCIÓN vigila las posiciones abiertas vela a vela
     cerradas = ejecucion.vigilar(estado, datos)

@@ -384,3 +384,22 @@ class TestRepartoCupo(unittest.TestCase):
             for _ in range(7):
                 i.contar_debate()
             self.assertFalse(i.cupo_disponible(hoy.replace(hour=23)))  # 8 en el día: no hay más
+
+
+class TestReinicioCupo(unittest.TestCase):
+    def test_reinicia_solo_una_vez_y_sin_tocar_el_gasto(self):
+        datos = TestCicloCompleto().datos()
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "IA_PROVEEDOR", "ninguna"), \
+             mock.patch.object(config, "REINICIOS_CUPO", {"2020-01-01": "prueba"}):
+            alm = AlmacenLocal(d)
+            alm.guardar_estado(dict(ciclo.estado_inicial(0, 60000), gasto_ia=dict(total_usd=0.59, llamadas=32,
+                                    debates_dia={"2020-01-01": 8})))
+            t = datos["BTCUSDT"][-1][0] + H
+            e = ciclo.ejecutar(alm, datos, ["XUSDT"], t)
+            self.assertEqual(e["gasto_ia"]["debates_dia"]["2020-01-01"], 0)
+            self.assertEqual(e["gasto_ia"]["total_usd"], 0.59)
+            e["gasto_ia"]["debates_dia"]["2020-01-01"] = 3
+            alm.guardar_estado(e)
+            datos2 = TestCicloCompleto().datos(extra_velas=1)
+            e2 = ciclo.ejecutar(alm, datos2, ["XUSDT"], datos2["BTCUSDT"][-1][0] + H)
+            self.assertEqual(e2["gasto_ia"]["debates_dia"]["2020-01-01"], 3)  # no se repite
