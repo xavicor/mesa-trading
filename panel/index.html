@@ -31,6 +31,7 @@ body{margin:0;background:var(--fondo);color:var(--tinta);font-size:13.5px;line-h
 .barra-ventana{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--linea);background:var(--hoja-2)}
 .barra-ventana i{width:11px;height:11px;border-radius:50%;display:inline-block}
 .barra-ventana .t{flex:1;text-align:center;color:var(--tinta-3);font-size:12px}
+@media (max-width:560px){.barra-ventana .t{visibility:hidden}}
 .vivo{font:600 11px "Inter";color:var(--rojo);border:1px solid #fecaca;background:#fff5f5;border-radius:999px;padding:2px 9px;display:flex;align-items:center;gap:6px}
 .vivo b{width:6px;height:6px;border-radius:50%;background:var(--rojo);display:inline-block}
 .vivo.parada{color:var(--tinta-3);border-color:var(--linea);background:var(--hoja-2)} .vivo.parada b{background:var(--tinta-3)}
@@ -89,7 +90,7 @@ body{margin:0;background:var(--fondo);color:var(--tinta);font-size:13.5px;line-h
 .ag .d{font-size:11.5px;color:var(--tinta-2);margin-top:6px;line-height:1.3}
 .ag .m{font:600 11.5px "JetBrains Mono";margin-top:3px}
 .ag.sel{outline:2px solid var(--tinta);outline-offset:1px}
-.ag .sello{position:absolute;right:8px;top:8px;font:700 9.5px "Inter";letter-spacing:.4px;border:1.5px solid;border-radius:5px;padding:1px 5px;transform:rotate(-6deg);background:rgba(255,255,255,.7)}
+.ag .sello{position:absolute;right:6px;bottom:6px;font:700 9.5px "Inter";letter-spacing:.4px;border:1.5px solid;border-radius:5px;padding:1px 5px;transform:rotate(-6deg);background:rgba(255,255,255,.7)}
 .raiz{display:flex;align-items:center;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
 .raiz::before{content:"";flex:0 0 30px;height:2px;background:var(--linea-2)}
 .chip{font:500 12px "Inter";border:1px solid var(--linea-2);border-radius:999px;padding:3px 10px;white-space:nowrap;background:var(--hoja)}
@@ -143,7 +144,7 @@ body{margin:0;background:var(--fondo);color:var(--tinta);font-size:13.5px;line-h
 
 /* riesgo */
 .riesgo{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
-.riesgo span{display:block;font-size:11.5px;color:var(--tinta-3)}
+.riesgo > div > span{display:block;font-size:11.5px;color:var(--tinta-3)}
 .riesgo b{font-size:22px;font-weight:800;letter-spacing:-.5px}
 .gp{display:flex;gap:10px;align-items:baseline;font:600 12px "JetBrains Mono";color:var(--tinta-2)}
 .dd{height:8px;background:var(--hoja-2);border-radius:4px;position:relative;margin-top:8px;border:1px solid var(--linea)}
