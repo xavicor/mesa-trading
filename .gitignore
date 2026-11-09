@@ -3,3 +3,4 @@ __pycache__/
 /prueba*/
 .env
 herramientas/datos_mes/
+herramientas/laboratorio/datos/

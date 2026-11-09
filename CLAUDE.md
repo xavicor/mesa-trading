@@ -128,5 +128,14 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   quedan casi a cero (−43 $); como propuestas, +0,33R de media, pero el stop a break-even cortó 19 que habrían
   llegado al objetivo. En modo reglas el ESCÉPTICO casi nunca dice PASA (19 de 1.248). No se cambia nada hasta
   el 16/11. QQQB (ETF tokenizado) se colaba en el universo: corregido el 09/11.
+- **Laboratorio 12 meses** (09/11, `herramientas/laboratorio/`, 02/12/2025→09/11/2026, modo reglas, universo de
+  cada semana = 30 con más volumen de los 30 días anteriores entre 102 criptos; prueba hasta 10/07/2026, examen
+  después). TODAS las variantes pierden mucho: actual Spot −64 %/−40 %, Futuros −87 %/−51 % (BTC −31 %/+18 %).
+  Variantes probadas (decididas antes): filtro BTC estable (2 h), filtro BTC con velas de 1 h, sin break-even,
+  break-even a 1,5R. Ninguna arregla nada; la de 1 h pierde algo menos pero sigue muy en negativo.
+  **Causa principal: costes frente a stop.** Stop mediano 1,21 % (el mínimo de 1,2 % manda casi siempre) →
+  costes de ida y vuelta = 0,25R en spot y 0,16R en futuros por operación. Ventaja BRUTA de las propuestas:
+  cortos +0,17R (prueba) / −0,02R (examen), largos −0,09R / −0,13R. Los costes se la comen entera.
+  Ojo: `evaluador.py` mide R BRUTO (sin costes), así que el "qué pasó" del panel es optimista.
 - Por eso ahora se valida hacia delante (la IA no se puede probar con el pasado).
 - Scripts antiguos (`datos.py`, `bot.py`, `rotacion.py`) en Google Drive, carpeta "Bot criptos".
