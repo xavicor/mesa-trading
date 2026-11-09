@@ -45,6 +45,7 @@ POSTS_X_SUPUESTOS = 10           # si la respuesta no dice cuántos, suponemos 1
 PRESUPUESTO_IA_USD = float(os.getenv("PRESUPUESTO_IA_USD", "5.0"))  # total de la prueba
 MAX_DEBATES_DIA = int(os.getenv("MAX_DEBATES_DIA", "8"))           # candidatas que pasan a la IA por día
 MAX_DEBATES_CICLO = 2                                               # por ciclo de 15 min
+HORAS_POR_DEBATE = 3   # reparto del cupo: se gana 1 debate cada 3 h (00, 03, 06... UTC); lo no usado se acumula en el día
 
 # --- Cartera simulada ---
 SALDO_INICIAL = 1_000.0  # USDT simulados (≈ capital previsto para pasar a real)
@@ -73,6 +74,8 @@ STOP_MIN_ATR, STOP_MAX_ATR = 1.0, 3.0
 STOP_MIN_PCT = 0.012        # stop a no menos de un 1,2 %: con 0,3 % de costes ida y vuelta, más cerca no compensa
 RIESGO_MAX_PCT = 0.08       # stop a más de un 8 % del precio = demasiado lejos
 EXIGIR_TENDENCIA_PROPIA = True  # la candidata debe estar sobre su media de 50 h y con media de 12,5 h > 50 h
+RSI_MAX_LARGO, RSI_MIN_CORTO = 70, 30   # ni comprar sobrecompra ni ir en corto en sobreventa
+ESTIRAMIENTO_MAX_ATR = 3.5              # distancia máx. a la media de 50 velas, en ATR
 RR_MIN = 1.5                # beneficio/riesgo mínimo, NETO de comisiones y deslizamiento
 
 # --- RIESGO ---

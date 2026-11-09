@@ -56,6 +56,13 @@ def prefiltro(estado, simbolo, plan, t_ms):
             return False, "la moneda no está en tendencia alcista propia (solo se compran subidas a favor de tendencia)"
         if lado == "corto" and not (tec["tendencia"] == "bajista" and not tec["sobre_ema200"]):
             return False, "la moneda no está en tendencia bajista propia (solo se va en corto a favor de tendencia)"
+    tec = plan["tec"]
+    if lado == "largo" and tec["rsi"] > config.RSI_MAX_LARGO:
+        return False, f"demasiado tarde: sobrecompra (RSI {tec['rsi']} > {config.RSI_MAX_LARGO})"
+    if lado == "corto" and tec["rsi"] < config.RSI_MIN_CORTO:
+        return False, f"demasiado tarde: sobreventa (RSI {tec['rsi']} < {config.RSI_MIN_CORTO})"
+    if abs(tec["dist_ema50_atr"]) > config.ESTIRAMIENTO_MAX_ATR:
+        return False, f"demasiado tarde: precio muy estirado ({tec['dist_ema50_atr']} ATR de su media)"
     if plan["rr"] < config.RR_MIN:
         return False, f"beneficio/riesgo neto {plan['rr']} < {config.RR_MIN}"
     return True, ""

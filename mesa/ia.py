@@ -54,6 +54,12 @@ class IA:
     def debates_hoy(self):
         return self.gasto["debates_dia"].get(datetime.now(timezone.utc).strftime("%Y-%m-%d"), 0)
 
+    def cupo_disponible(self, ahora_utc=None):
+        """El cupo diario se reparte: a las 00 h UTC hay 1 debate, a las 03 h otro, etc. (lo no usado se guarda)."""
+        ahora_utc = ahora_utc or datetime.now(timezone.utc)
+        ganados = min(config.MAX_DEBATES_DIA, 1 + ahora_utc.hour // config.HORAS_POR_DEBATE)
+        return self.debates_hoy() < ganados
+
     def contar_debate(self):
         hoy = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         d = self.gasto["debates_dia"]

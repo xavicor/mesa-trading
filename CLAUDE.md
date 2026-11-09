@@ -24,7 +24,7 @@ mesa/agentes/         un módulo por agente: scout, charts, news, sentimiento, e
 mesa/evaluador.py     sigue cada propuesta 48 h ("qué habría pasado") para medir a cada agente
 mesa/ciclo.py         orquesta un ciclo completo
 panel/index.html      panel web (HTML+JS sin dependencias)
-tests/test_mesa.py    30 pruebas (python -m unittest discover -s tests -t .)
+tests/test_mesa.py    32 pruebas (python -m unittest discover -s tests -t .)
 ```
 
 ## Dos carteras (desde 09/11/2026 06:17)
@@ -41,11 +41,15 @@ tests/test_mesa.py    30 pruebas (python -m unittest discover -s tests -t .)
 ## Orden de un ciclo
 EJECUCIÓN vigila stops/objetivos vela a vela → RIESGO (filtro BTC, pérdida diaria, nº posiciones) →
 evaluador cierra propuestas viejas → SCOUT → CHARTS → RIESGO prefiltro (sin IA) → NEWS, SENTIMIENTO,
-ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 debates/ciclo y 8/día con IA.
+ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 debates/ciclo y 8/día con IA,
+**repartidos**: se gana 1 debate cada 3 h UTC (`IA.cupo_disponible`); lo no usado se acumula dentro del día.
 
 ## Decisiones de diseño (revisión de trader, 09/11/2026, antes de ver resultados)
 - **Modo observación**: si RIESGO no deja comprar (BTC bajista, pérdida diaria, 4 posiciones), la mesa
   debate igual y guarda la propuesta con `observacion=true`, sin operar. Así se mide a los agentes cada día.
+- **Filtro "demasiado tarde"** (09/11 07:45, tras ver que los 8 primeros debates acababan en PASAR por
+  sobreventa/estiramiento, sin mirar resultados de dinero): RIESGO descarta sin IA largos con RSI > 70,
+  cortos con RSI < 30 y cualquier candidata a más de 3,5 ATR de su media de 50 velas.
 - **Stop mínimo 1,2 %**: con 0,3 % de costes ida y vuelta, un stop más cerrado lo devoran las comisiones.
 - **Beneficio/riesgo NETO de costes** (CHARTS calcula `rr` neto; `rr_bruto` aparte). Objetivo por defecto = 2R neto.
 - Tamaño: arriesga el 1 % del capital hasta el stop, con tope del 25 % del capital por moneda.

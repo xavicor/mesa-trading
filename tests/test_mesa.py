@@ -7,6 +7,12 @@ from mesa.agentes import charts, ejecucion, esceptico, jefe, riesgo, scout
 from mesa.almacen import AlmacenLocal
 from mesa import ciclo
 
+SIN_FILTRO_TARDE = dict(RSI_MAX_LARGO=101, RSI_MIN_CORTO=-1, ESTIRAMIENTO_MAX_ATR=1e9)
+
+
+def sin_filtro_tarde():
+    return mock.patch.multiple(config, **SIN_FILTRO_TARDE)
+
 H = 900_000  # 15 min en ms
 
 
@@ -173,7 +179,7 @@ class TestCicloCompleto(unittest.TestCase):
     def test_dos_ciclos(self):
         comprar = dict(decision="COMPRAR", confianza=80, frase="prueba", modo="reglas")
         with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "IA_PROVEEDOR", "ninguna"), \
-             mock.patch.object(jefe, "decidir", return_value=comprar):
+             mock.patch.object(jefe, "decidir", return_value=comprar), sin_filtro_tarde():
             alm = AlmacenLocal(d)
             datos = self.datos()
             t = datos["BTCUSDT"][-1][0] + H
@@ -212,7 +218,7 @@ class TestObservacion(unittest.TestCase):
         datos = {"BTCUSDT": btc, "YUSDT": y}
         vender = dict(decision="VENDER", confianza=80, frase="prueba", modo="reglas")
         with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "IA_PROVEEDOR", "ninguna"), \
-             mock.patch.object(jefe, "decidir", return_value=vender), \
+             mock.patch.object(jefe, "decidir", return_value=vender), sin_filtro_tarde(), \
              mock.patch("mesa.mercado.financiacion", return_value=0.0001):
             alm = AlmacenLocal(d)
             e = ciclo.ejecutar(alm, datos, ["YUSDT"], btc[-1][0] + H)
@@ -286,7 +292,7 @@ class TestRobustez(unittest.TestCase):
     def test_fallo_en_un_debate_no_para_el_ciclo(self):
         datos = TestCicloCompleto().datos()
         with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "IA_PROVEEDOR", "ninguna"), \
-             mock.patch("mesa.agentes.news.analizar", side_effect=RuntimeError("caída de prueba")):
+             mock.patch("mesa.agentes.news.analizar", side_effect=RuntimeError("caída de prueba")), sin_filtro_tarde():
             alm = AlmacenLocal(d)
             e = ciclo.ejecutar(alm, datos, ["XUSDT"], datos["BTCUSDT"][-1][0] + H)
             agentes = [c["agente"] for c in alm.tabla("chat")]
@@ -313,3 +319,33 @@ class TestDosRelojes(unittest.TestCase):
             e = ciclo.ejecutar(alm, datos, ["XUSDT"], t + 60_000)
             self.assertEqual(len(alm.tabla("chat")), n)
             self.assertEqual(e["ciclos"], 1)
+
+
+
+class TestFiltroTarde(unittest.TestCase):
+    def plan(self, lado, rsi, dist):
+        return dict(valido=True, lado=lado, rr=2.0, tec=dict(tendencia="alcista" if lado == "largo" else "bajista",
+                    sobre_ema200=lado == "largo", rsi=rsi, dist_ema50_atr=dist))
+
+    def test_sobrecompra_y_sobreventa(self):
+        e = dict(posiciones={}, enfriamiento={})
+        self.assertFalse(riesgo.prefiltro(e, "X", self.plan("largo", 78, 2), 0)[0])
+        self.assertFalse(riesgo.prefiltro(e, "X", self.plan("corto", 22, -2), 0)[0])
+        self.assertFalse(riesgo.prefiltro(e, "X", self.plan("corto", 40, -4.2), 0)[0])
+        self.assertTrue(riesgo.prefiltro(e, "X", self.plan("largo", 62, 2.5), 0)[0])
+        self.assertTrue(riesgo.prefiltro(e, "X", self.plan("corto", 36, -3.0), 0)[0])
+
+
+class TestRepartoCupo(unittest.TestCase):
+    def test_un_debate_cada_3_horas(self):
+        from datetime import datetime, timezone
+        with mock.patch.object(config, "IA_PROVEEDOR", "xai"):
+            i = ia_mod.IA({})
+            hoy = datetime.now(timezone.utc).replace(hour=1)
+            self.assertTrue(i.cupo_disponible(hoy))
+            i.contar_debate()
+            self.assertFalse(i.cupo_disponible(hoy))                 # a la 01 h ya se usó el de 00-03 h
+            self.assertTrue(i.cupo_disponible(hoy.replace(hour=4)))  # a las 04 h ya hay otro
+            for _ in range(7):
+                i.contar_debate()
+            self.assertFalse(i.cupo_disponible(hoy.replace(hour=23)))  # 8 en el día: no hay más

@@ -167,8 +167,13 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
         s = c["simbolo"]
         if debates >= config.MAX_DEBATES_CICLO:
             break
-        if ia.disponible() and ia.debates_hoy() >= config.MAX_DEBATES_DIA:
-            mesa.decir("RIESGO", f"Cupo de {config.MAX_DEBATES_DIA} debates con IA de hoy agotado: hasta mañana.", estado="alerta")
+        if ia.disponible() and not ia.cupo_disponible(datetime.fromtimestamp(t / 1000, tz=timezone.utc)):
+            if ia.debates_hoy() >= config.MAX_DEBATES_DIA:
+                txt = f"Cupo de {config.MAX_DEBATES_DIA} debates con IA de hoy agotado: hasta mañana."
+            else:
+                txt = (f"Debates con IA repartidos a lo largo del día (1 cada {config.HORAS_POR_DEBATE} h): "
+                       "el siguiente, en el próximo tramo.")
+            mesa.tarjeta("RIESGO", "en espera", txt)
             break
         try:
             debates += _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, observacion, motivo,
