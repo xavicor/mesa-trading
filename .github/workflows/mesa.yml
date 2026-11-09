@@ -22,4 +22,6 @@ jobs:
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+          CALLMEBOT_TELEFONO: ${{ secrets.CALLMEBOT_TELEFONO }}
+          CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
         run: python -m mesa.ciclo

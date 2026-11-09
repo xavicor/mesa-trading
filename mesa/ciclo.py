@@ -7,7 +7,9 @@ Uso:
 import sys, time
 from datetime import datetime, timezone
 
-from . import config, evaluador, mercado
+from zoneinfo import ZoneInfo
+
+from . import avisos, config, evaluador, mercado
 from .agentes import AGENTES, charts, ejecucion, esceptico, jefe, news, riesgo, scout, sentimiento
 from .almacen import abrir, iso
 from .ia import IA
@@ -19,10 +21,14 @@ class Mesa:
     def __init__(self, t_ms):
         self.t = t_ms
         self.chat = []
+        self.avisos = []  # lo que se manda al móvil al final del ciclo
         self.tarjetas = {a: ("en espera", "") for a in AGENTES}
 
     def decir(self, agente, texto, simbolo=None, estado="activo"):
         self.chat.append(dict(t=iso(self.t + len(self.chat)), agente=agente, mensaje=texto, simbolo=simbolo))
+        if agente == "EJECUCIÓN" and estado in ("compró", "vendió"):
+            icono = "🟢" if estado == "compró" else ("✅" if "+" in texto.split("USDT")[0][-12:] else "🔴")
+            self.avisos.append(f"{icono} {texto}")
         self.tarjetas[agente] = (estado, texto)
         print(f"[{agente}] {texto}")
 
@@ -205,6 +211,8 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
     estado["valor"] = round(valor, 2)
     estado["precios_pos"] = {s: precios.get(s) for s in estado["posiciones"]}
     estado["modo_ia"] = config.IA_PROVEEDOR if ia.disponible() else "reglas"
+    estado["btc_valor"] = punto["btc"]
+    _avisar(alm, mesa, estado, t)
     alm.anadir("chat", mesa.chat)
     alm.actualizar_agentes(mesa.filas_agentes())
     alm.guardar_estado(estado)
@@ -291,6 +299,25 @@ def _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, o
             if pid is not None:
                 alm.actualizar_propuesta(pid, dict(ejecutada=True))
     return 1
+
+
+def _avisar(alm, mesa, estado, t):
+    """Avisos al móvil: operaciones de este ciclo y, a partir de las 23:00 (hora de Madrid), el resumen del día."""
+    if not avisos.activos():
+        return
+    try:
+        if mesa.avisos:
+            avisos.enviar("\n\n".join(mesa.avisos))
+        local = datetime.fromtimestamp(t / 1000, tz=ZoneInfo("Europe/Madrid"))
+        hoy = local.strftime("%Y-%m-%d")
+        if local.hour >= 23 and estado.get("ultimo_resumen") != hoy:
+            inicio = local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc).isoformat()
+            ops = [o for o in alm.tabla("operaciones") if str(o.get("salida_t", "")) >= inicio[:19]]
+            props = [p for p in alm.tabla("propuestas") if str(p.get("t", "")) >= inicio[:19]]
+            if avisos.enviar(avisos.resumen_dia(estado, ops, props)):
+                estado["ultimo_resumen"] = hoy
+    except Exception as e:  # un aviso nunca debe parar la mesa
+        print(f"Aviso no enviado: {e}")
 
 
 if __name__ == "__main__":

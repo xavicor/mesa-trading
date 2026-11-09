@@ -1,0 +1,19 @@
+name: Probar aviso de WhatsApp (manual)
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Enviar un WhatsApp de prueba
+        env:
+          CALLMEBOT_TELEFONO: ${{ secrets.CALLMEBOT_TELEFONO }}
+          CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
+        run: python -m mesa.avisos

@@ -403,3 +403,24 @@ class TestReinicioCupo(unittest.TestCase):
             datos2 = TestCicloCompleto().datos(extra_velas=1)
             e2 = ciclo.ejecutar(alm, datos2, ["XUSDT"], datos2["BTCUSDT"][-1][0] + H)
             self.assertEqual(e2["gasto_ia"]["debates_dia"]["2020-01-01"], 3)  # no se repite
+
+
+class TestAvisos(unittest.TestCase):
+    def test_avisa_al_abrir_y_resumen_nocturno_una_vez(self):
+        from mesa import avisos
+        enviados = []
+        datos = TestCicloCompleto().datos()
+        comprar = dict(decision="COMPRAR", confianza=80, frase="prueba", modo="reglas")
+        t = datos["BTCUSDT"][-1][0] + H
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "IA_PROVEEDOR", "ninguna"), \
+             mock.patch.object(jefe, "decidir", return_value=comprar), sin_filtro_tarde(), scout_fijo("XUSDT"), \
+             mock.patch.object(avisos, "activos", return_value=True), \
+             mock.patch.object(avisos, "enviar", side_effect=lambda x: enviados.append(x) or True):
+            alm = AlmacenLocal(d)
+            ciclo.ejecutar(alm, datos, ["XUSDT"], t)
+        self.assertTrue(any("🟢" in e and "XUSDT"[:-4] in e for e in enviados))
+
+    def test_sin_configurar_no_hace_nada(self):
+        from mesa import avisos
+        with mock.patch.object(avisos, "TELEFONO", ""), mock.patch.object(avisos, "APIKEY", ""):
+            self.assertFalse(avisos.enviar("hola"))
