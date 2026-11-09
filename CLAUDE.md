@@ -76,7 +76,7 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
     8 agentes (icono, papel, métrica, nº de mensajes hoy; clic = filtra el chat). Cables SVG animados
     (se resaltan los agentes activos y al pasar el ratón; ocultos < 1020 px). Debajo: descartadas con anillo,
     puerta de riesgo (✓ pasa a debate, ✕ descartada, ámbar = bloqueada) y límites (pérdida del día, posiciones,
-    debates IA, BTC), resultado (gráfica 3 líneas + $ por cartera, caída y pastilla "frente a BTC") y
+    debates IA, gasto Grok de 5 $, BTC), resultado (gráfica 3 líneas + $ por cartera, caída y pastilla "frente a BTC") y
     cubos por hora (operadas / frenadas).
   - Resumen 24 h: resultado de spot+futuros frente a 2.000 en BTC, "a mano 8 h/día vs 24/7", bloqueadas,
     trabajo por agente (mensajes 24 h).
@@ -85,6 +85,7 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   operación = apertura de EJECUCIÓN.
 - Debajo: registro de órdenes (8, "ver más"), posiciones, dónde está el dinero, riesgo y caída máxima,
   aporte de agentes, historial, propuestas y chat completo. Ayuda en un diálogo.
+- Tablas con desplazamiento (`.scroll`): encabezados fijos (sticky).
 - Colores gráfica: Spot `#1baf7a`, Futuros `#eb6834`, BTC `#2a78d6`. Tipografía Inter + JetBrains Mono.
 - Verificación visual: Playwright (Chromium con el proxy de `HTTPS_PROXY`), escritorio 1360 px y móvil 390 px,
   y prueba de clics. Si Vercel no publica un push, un commit vacío fuerza el redespliegue.
