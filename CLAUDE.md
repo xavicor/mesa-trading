@@ -164,6 +164,15 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   el p95 en 1 de 4 y tiene 31–80 operaciones por tramo (pocas para descartar suerte). No se ajusta nada.
   Conclusión: se cierra el laboratorio de reglas. Única pista: donchian10 tal cual, que solo podría confirmarse
   hacia delante o en el tramo virgen (decisión de Curti).
+- **Laboratorio diario** (09/11, `herramientas/laboratorio/diario.py`, estrategias lentas SIN las señales de SCOUT;
+  criterio de éxito fijado antes y escrito en el archivo: gana en prueba Y examen, caída ≤ 25 %, ≥ 30 operaciones y
+  más dinero que btc_filtro). Prueba/examen/total: ruptura20 (spot) −6 %/+15 %/+8 %, caída 10 %, 33 ops;
+  ruptura20_fut +3,7 %/−0,3 %/+3,3 %, caída 6 %, 27 ops; rotación −37 %/+3 %/−35 %; btc_filtro −10 %/+6 %/−5 %;
+  BTC quieto −31 %/+18 %/−18 % (caída 40 %). **Ninguna aprueba.** Lo mejor: las rupturas de 20 días son lo primero
+  del laboratorio que no se hunde y aguantan la caída de BTC con poca pérdida, pero ruptura20 depende de 2 operaciones
+  (ZEC +90 $, NEAR +48 $; sin ellas −58 $) y la de futuros tiene pocas operaciones. Pista para seguir midiendo, no ventaja.
+  Hecho en paralelo al de tendencia (otro chat) y coherente con él: las rupturas de 20 días son lo único que aguanta.
+  Solo usó datos desde 09/2025 (el tramo virgen jun–nov 2025 sigue sin abrir).
 - Por eso ahora se valida hacia delante (la IA no se puede probar con el pasado).
 - Observación del día 1 (09/11, sin cambiar nada hasta el 16/11): la IA rechazó las 15 propuestas (en reglas el
   ESCÉPTICO casi nunca dice PASA). En cortos rechaza tanto con RSI ~35 ("sobreventa") como con RSI ~45–50 ("neutral"):
