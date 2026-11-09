@@ -56,13 +56,18 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
 - La IA reintenta ante saturación (429/5xx) y cae al modelo de reserva `grok-4.20-0309-non-reasoning`;
   si aun así falla, el agente decide por reglas y lo dice en el chat.
 
-## Panel (diseño)
-- Protagonista: la mesa ovalada en SVG con los 8 asientos (JEFE preside, ESCÉPTICO enfrente). Luz de estado
-  por asiento, onda en quien habló en la última reunión, bocadillo al pasar el ratón, clic = filtra el chat.
-- Paleta: noche `#0c1626`, paño `#132036`, latón `#c98500` (la mesa), azul `#3987e5` (BTC); validada con el
-  validador de dataviz (modo oscuro). Tipografía IBM Plex Sans / Plex Sans Condensed (cifras tabulares).
-- Gráfica: mesa y BTC en el mismo eje (base 1.000), cruceta + tooltip, rangos 24 h / 3 días / todo.
-- Móvil (<640 px): mesa con letras grandes, sin textos de estado bajo los asientos.
+## Panel (diseño v2, 09/11/2026, estilo "ventana de escritorio" claro)
+- Inspirado en el panel de un vídeo de GROK BOT que gustó a Curti (no se copia su marca ni logo).
+- De arriba abajo: barra de ventana (EN VIVO, Ayuda) → franja de cotizaciones (Binance público, CORS ok,
+  cada 60 s) → cabecera MESA + saldos Spot/Futuros → progreso de la semana (día X de 7) → cadena de
+  8 agentes (tarjetas pastel con métrica del día y sello BLOQUEA/PASA/OPERA; clic = filtra chat) + chips
+  de candidatas → "Dónde está el dinero" (dona) + gráfica de 3 líneas → `$ tail -f mesa.log`
+  (ENTRA/SALE/FILTRA/DECIDE/PASA sacados del chat de hoy) + riesgo y caída máxima → posiciones + aporte
+  de agentes → historial → propuestas → chat completo plegable.
+- Colores gráfica (validados, fondo blanco, con etiquetas directas por contraste): Spot `#1baf7a`,
+  Futuros `#eb6834`, BTC `#2a78d6`. Tipografía Inter + JetBrains Mono.
+- Verificación visual: `/tmp/captura.py` (Playwright + Chrome, escritorio y móvil). Si Vercel no publica
+  un push, un commit vacío fuerza el redespliegue.
 
 ## Límites conocidos
 - GitHub Actions en repo privado: ~2.000 min/mes gratis; este bot gasta ~3.000/mes. Vale para la semana de
