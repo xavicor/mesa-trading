@@ -3,9 +3,10 @@ from ..ia import preguntar_json
 from .comun import SISTEMA_BASE, ficha, recortar
 
 SISTEMA = SISTEMA_BASE + (
-    " Tu papel: ESCÉPTICO. Tu trabajo es buscar motivos para NO comprar: subida ya agotada, sobrecompra, "
-    "noticia ya descontada, euforia en redes, poco volumen real, stop mal puesto, mercado general flojo, "
-    "posible pump and dump. Sé duro pero honesto: si de verdad no ves problemas serios, di ENTRA. "
+    " Tu papel: ESCÉPTICO. Tu trabajo es buscar motivos para NO entrar. En un largo: subida ya agotada, "
+    "sobrecompra, noticia ya descontada, euforia, posible pump and dump. En un corto: caída ya agotada, "
+    "sobreventa y riesgo de rebote, pánico excesivo, noticia positiva cerca. En ambos: poco volumen real, "
+    "stop mal puesto, mercado en contra. Sé duro pero honesto: si de verdad no ves problemas serios, di ENTRA. "
     'Formato: {"veredicto": "PASA" o "ENTRA", "motivos": ["motivo corto", "..."], '
     '"mensaje": "una frase para el chat de la mesa"}'
 )
@@ -14,22 +15,36 @@ SISTEMA = SISTEMA_BASE + (
 def motivos_reglas(cand, plan, news, sent):
     """Motivos objetivos que el escéptico siempre tiene en cuenta (también sin IA)."""
     t, m = plan["tec"], []
-    if t["rsi"] >= 75:
-        m.append(f"sobrecompra (RSI {t['rsi']})")
-    if t["dist_ema50_atr"] >= 4:
-        m.append(f"precio muy estirado ({t['dist_ema50_atr']} ATR sobre su media)")
-    if cand["cambio_24h"] >= 0.20:
-        m.append(f"ya sube {cand['cambio_24h']:.0%} en 24 h")
-    if t["mecha_sup"] >= 0.5:
-        m.append("mecha superior larga (venden en la subida)")
-    if t["tendencia"] == "bajista":
-        m.append("tendencia de fondo bajista")
+    if plan.get("lado") == "corto":
+        if t["rsi"] <= 25:
+            m.append(f"sobreventa (RSI {t['rsi']}): puede rebotar")
+        if t["dist_ema50_atr"] <= -4:
+            m.append(f"caída muy estirada ({t['dist_ema50_atr']} ATR bajo su media)")
+        if cand["cambio_24h"] <= -0.20:
+            m.append(f"ya cae {cand['cambio_24h']:.0%} en 24 h")
+        if t.get("mecha_inf", 0) >= 0.5:
+            m.append("mecha inferior larga (compran en la caída)")
+        if t["tendencia"] == "alcista":
+            m.append("tendencia de fondo alcista")
+        if news.get("puntuacion", 0) > 0 or sent.get("puntuacion", 0) > 0:
+            m.append("noticias o redes a favor de la subida")
+    else:
+        if t["rsi"] >= 75:
+            m.append(f"sobrecompra (RSI {t['rsi']})")
+        if t["dist_ema50_atr"] >= 4:
+            m.append(f"precio muy estirado ({t['dist_ema50_atr']} ATR sobre su media)")
+        if cand["cambio_24h"] >= 0.20:
+            m.append(f"ya sube {cand['cambio_24h']:.0%} en 24 h")
+        if t["mecha_sup"] >= 0.5:
+            m.append("mecha superior larga (venden en la subida)")
+        if t["tendencia"] == "bajista":
+            m.append("tendencia de fondo bajista")
+        if sent.get("euforia"):
+            m.append("euforia en redes")
+        if news.get("puntuacion", 0) < 0 or sent.get("puntuacion", 0) < 0:
+            m.append("noticias o redes en contra")
     if plan["rr"] < 2:
         m.append(f"beneficio/riesgo justo ({plan['rr']})")
-    if sent.get("euforia"):
-        m.append("euforia en redes")
-    if news.get("puntuacion", 0) < 0 or sent.get("puntuacion", 0) < 0:
-        m.append("noticias o redes en contra")
     return m
 
 

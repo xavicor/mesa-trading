@@ -51,12 +51,21 @@ SALDO_INICIAL = 1_000.0  # USDT simulados (≈ capital previsto para pasar a rea
 COMISION = 0.001        # 0,1 % por lado
 DESLIZAMIENTO = 0.0005  # 0,05 % por lado
 
+# --- Cartera de FUTUROS (simulada, en paralelo a la de spot) ---
+FUTUROS_ACTIVOS = True
+APALANCAMIENTO = 5                 # x5: cada posición inmoviliza el 20 % de su valor como garantía
+COMISION_FUT = 0.0005              # 0,05 % por lado (tomador, USDT-M)
+MARGEN_MANTENIMIENTO = 0.005       # 0,5 %: con x5 se liquida si el precio va ~19,5 % en contra
+FINANCIACION_DEFECTO = 0.0001      # 0,01 % cada 8 h si no se puede leer la real
+NOCIONAL_MAX_FUT = 1.0             # tamaño máximo de una posición = 100 % del capital (garantía 20 %)
+PERMITIR_CORTOS = True             # con BTC bajista, la mesa busca caídas para ir en corto (solo futuros)
+
 # --- SCOUT ---
 UNIVERSO_N = 30             # pares USDT con más volumen
 VELAS = 300                 # velas de 15 min que se descargan (75 h)
 VOL_RARO = 3.0              # volumen de la última vela > 3x la mediana de 24 h
 MOV_FUERTE_1H = 0.025       # subida > 2,5 % en la última hora
-MOV_FUERTE_4H = 0.05        # o > 5 % en 4 h
+MOV_FUERTE_4H = 0.05        # o > 5 % en 4 h (en cortos, lo mismo pero a la baja)
 MAX_CANDIDATAS = 5
 
 # --- CHARTS ---

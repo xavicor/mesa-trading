@@ -14,6 +14,13 @@ def mercado(velas_btc):
     return ok, txt.replace(",", ".")
 
 
+def direccion(mercado_ok):
+    """Hacia dónde mira la mesa: con BTC alcista busca subidas; con BTC bajista, caídas (solo futuros)."""
+    if mercado_ok:
+        return "largo"
+    return "corto" if (config.FUTUROS_ACTIVOS and config.PERMITIR_CORTOS) else "largo"
+
+
 def nuevo_dia(estado, dia, valor):
     if estado.get("dia") != dia:
         estado.update(dia=dia, valor_inicio_dia=valor, pausa_dia=False)
@@ -34,15 +41,21 @@ def puede_abrir(estado, valor, mercado_ok):
 
 def prefiltro(estado, simbolo, plan, t_ms):
     """Filtro barato antes de llamar a la IA."""
-    if simbolo in estado["posiciones"]:
+    lado = plan.get("lado", "largo")
+    fut = estado.get("futuros", {}).get("posiciones", {})
+    if simbolo in estado["posiciones"] or simbolo in fut:
         return False, "ya está en cartera"
     hasta = estado.get("enfriamiento", {}).get(simbolo, 0)
     if t_ms < hasta:
         return False, f"ya se debatió hace poco (espera {round((hasta - t_ms) / 3_600_000, 1)} h)"
     if not plan["valido"]:
         return False, plan["motivo"]
-    if config.EXIGIR_TENDENCIA_PROPIA and not (plan["tec"]["tendencia"] == "alcista" and plan["tec"]["sobre_ema200"]):
-        return False, "la moneda no está en tendencia alcista propia (solo se compran subidas a favor de tendencia)"
+    if config.EXIGIR_TENDENCIA_PROPIA:
+        tec = plan["tec"]
+        if lado == "largo" and not (tec["tendencia"] == "alcista" and tec["sobre_ema200"]):
+            return False, "la moneda no está en tendencia alcista propia (solo se compran subidas a favor de tendencia)"
+        if lado == "corto" and not (tec["tendencia"] == "bajista" and not tec["sobre_ema200"]):
+            return False, "la moneda no está en tendencia bajista propia (solo se va en corto a favor de tendencia)"
     if plan["rr"] < config.RR_MIN:
         return False, f"beneficio/riesgo neto {plan['rr']} < {config.RR_MIN}"
     return True, ""
@@ -63,3 +76,52 @@ def dimensionar(plan, valor, saldo):
         return None, "no hay saldo suficiente"
     return dict(cantidad=cantidad, precio=px, coste=coste, peso=coste / valor,
                 riesgo_usd=cantidad * riesgo_unidad), ""
+
+
+# ---------------- cartera de futuros ----------------
+
+def precio_liquidacion(entrada, lado, apalancamiento=None):
+    lev = apalancamiento or config.APALANCAMIENTO
+    if lado == "largo":
+        return entrada * (1 - 1 / lev + config.MARGEN_MANTENIMIENTO)
+    return entrada * (1 + 1 / lev - config.MARGEN_MANTENIMIENTO)
+
+
+def puede_abrir_futuros(fut, valor, lado, mercado_ok):
+    if lado == "largo" and not mercado_ok:
+        return False, "mercado bajista: en futuros solo se abren cortos"
+    if lado == "corto" and mercado_ok:
+        return False, "mercado alcista: en futuros solo se abren largos"
+    if fut.get("pausa_dia"):
+        return False, "pausa por pérdida diaria en futuros"
+    if valor < fut.get("valor_inicio_dia", valor) * (1 - config.PERDIDA_DIARIA_MAX):
+        fut["pausa_dia"] = True
+        return False, f"pérdida diaria en futuros superior al {config.PERDIDA_DIARIA_MAX:.0%}: no abro más hoy"
+    if len(fut["posiciones"]) >= config.MAX_POSICIONES:
+        return False, f"ya hay {config.MAX_POSICIONES} posiciones de futuros abiertas"
+    return True, ""
+
+
+def dimensionar_futuros(plan, valor, libre):
+    """Mismo riesgo que en spot (1 % del capital hasta el stop). El apalancamiento solo reduce la
+    garantía inmovilizada (20 % con x5); el tamaño máximo es el 100 % del capital por posición."""
+    lado = plan.get("lado", "largo")
+    k = 1 if lado == "largo" else -1
+    px = plan["entrada"] * (1 + k * config.DESLIZAMIENTO)
+    riesgo_unidad = k * (px - plan["stop"])
+    if riesgo_unidad <= 0:
+        return None, "stop al lado equivocado de la entrada"
+    cantidad = min(valor * config.RIESGO_POR_OPERACION / riesgo_unidad, valor * config.NOCIONAL_MAX_FUT / px)
+    nocional = cantidad * px
+    margen = nocional / config.APALANCAMIENTO
+    comision = nocional * config.COMISION_FUT
+    if margen + comision > libre:
+        f = libre / (margen + comision) * 0.999
+        cantidad *= f; nocional *= f; margen *= f; comision *= f
+    if margen < 10:
+        return None, "no hay garantía libre suficiente"
+    liq = precio_liquidacion(px, lado)
+    if (lado == "largo" and liq >= plan["stop"]) or (lado == "corto" and liq <= plan["stop"]):
+        return None, "la liquidación quedaría antes que el stop"
+    return dict(cantidad=cantidad, precio=px, nocional=nocional, margen=margen, comision=comision,
+                peso=nocional / valor, riesgo_usd=cantidad * riesgo_unidad, liquidacion=liq, lado=lado), ""

@@ -5,7 +5,8 @@ import json, time, urllib.request, urllib.parse
 API = "https://data-api.binance.vision/api/v3"
 EXCLUIR = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "AEUR", "USD1", "BFUSD", "XUSD", "PAXG",
            "WBTC", "WBETH", "BNSOL", "USDE", "RLUSD", "XAUT", "U", "SNDKB", "SOXLB", "BUSD", "USDS",
-           "PYUSD", "EURI", "USTC", "UST", "GBP", "TRY", "BRL"}
+           "PYUSD", "EURI", "USTC", "UST", "GBP", "TRY", "BRL",
+           "MUB", "CRCLB", "NVDAB", "TSLAB", "AAPLB", "COINB", "MSTRB", "HOODB"}  # acciones tokenizadas
 
 
 def _get(ruta, **params):
@@ -34,6 +35,8 @@ def universo(n=30):
             continue
         base = s[:-4]
         if base in EXCLUIR or base.endswith(("UP", "DOWN", "BULL", "BEAR")):
+            continue
+        if len(base) >= 5 and base.endswith("B") and base[:-1].isalpha():  # acciones tokenizadas (SNDKB, CRCLB...)
             continue
         if float(x["lastPrice"]) <= 0 or float(x["quoteVolume"]) <= 0 or int(x.get("count", 1)) == 0:
             continue
@@ -69,3 +72,13 @@ def velas_desde(simbolo, desde_ms, intervalo="15m"):
 
 def precio(simbolo):
     return float(_get("ticker/price", symbol=simbolo)["price"])
+
+
+def financiacion(simbolo):
+    """Tasa de financiación actual del perpetuo (cada 8 h). Si no se puede leer, devuelve None."""
+    try:
+        url = "https://www.binance.com/fapi/v1/premiumIndex?" + urllib.parse.urlencode({"symbol": simbolo})
+        with urllib.request.urlopen(url, timeout=10) as r:
+            return float(json.load(r)["lastFundingRate"])
+    except Exception:
+        return None

@@ -31,13 +31,18 @@ create table if not exists operaciones (
   entrada numeric, salida numeric, cantidad numeric,
   coste numeric, resultado numeric, pct numeric, r numeric,
   motivo text,
-  propuesta_id bigint
+  propuesta_id bigint,
+  cartera text default 'spot',        -- spot | futuros
+  lado text default 'largo',          -- largo | corto
+  apalancamiento numeric default 1,
+  financiacion numeric default 0      -- pagada (+) o cobrada (-) en futuros
 );
 
 create table if not exists curva (
   t timestamptz primary key,
   valor numeric not null,
-  btc numeric
+  btc numeric,
+  futuros numeric          -- valor de la cartera de futuros
 );
 
 create table if not exists propuestas (
@@ -49,7 +54,8 @@ create table if not exists propuestas (
   motivo_scout text,
   tecnico jsonb, news jsonb, sentimiento jsonb, esceptico jsonb, jefe jsonb,
   modo_ia boolean,
-  observacion boolean default false,   -- debatida sin poder comprar (BTC bajista, límites...)
+  observacion boolean default false,
+  lado text default 'largo',   -- debatida sin poder comprar (BTC bajista, límites...)
   ejecutada boolean default false,
   resultado text,          -- GANA / PIERDE / NEUTRA (qué habría pasado con el plan)
   r numeric,               -- resultado en múltiplos del riesgo

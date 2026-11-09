@@ -189,9 +189,11 @@ class TestCicloCompleto(unittest.TestCase):
                 datos2 = self.datos(extra_velas=4, objetivo_tocado=True)
                 e2 = ciclo.ejecutar(alm, datos2, ["XUSDT"], datos2["BTCUSDT"][-1][0] + H)
                 ops = alm.tabla("operaciones")
-                self.assertEqual(len(ops), 1)
-                self.assertEqual(ops[0]["motivo"], "objetivo")
+                self.assertEqual(len(ops), 2)  # una en spot y otra en futuros
+                self.assertEqual({o["motivo"] for o in ops}, {"objetivo"})
+                self.assertEqual({o["cartera"] for o in ops}, {"spot", "futuros"})
                 self.assertGreater(e2["valor"], 1000)
+                self.assertGreater(e2["futuros"]["valor"], 1000)
             self.assertEqual(len(alm.tabla("agentes")), 8)
             self.assertGreaterEqual(len(alm.tabla("curva")), 1)
 
@@ -201,19 +203,83 @@ if __name__ == "__main__":
 
 
 class TestObservacion(unittest.TestCase):
-    def test_btc_bajista_debate_sin_comprar(self):
-        datos = TestCicloCompleto().datos()
-        datos["BTCUSDT"] = serie(300, 60000, -20)  # BTC bajando
-        comprar = dict(decision="COMPRAR", confianza=80, frase="prueba", modo="reglas")
+    def test_btc_bajista_spot_no_compra_y_futuros_va_en_corto(self):
+        btc = serie(300, 60000, -20)  # BTC bajando
+        y = serie(300, 10, -0.004)    # moneda en tendencia bajista...
+        for k in range(296, 300):     # ...que se desploma con volumen en la última hora
+            y[k][1] = y[k - 1][4]; y[k][4] = y[k][1] * 0.99; y[k][3] = y[k][4] * 0.999
+            y[k][2] = y[k][1] * 1.001; y[k][5] = 20_000
+        datos = {"BTCUSDT": btc, "YUSDT": y}
+        vender = dict(decision="VENDER", confianza=80, frase="prueba", modo="reglas")
         with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "IA_PROVEEDOR", "ninguna"), \
-             mock.patch.object(jefe, "decidir", return_value=comprar):
+             mock.patch.object(jefe, "decidir", return_value=vender), \
+             mock.patch("mesa.mercado.financiacion", return_value=0.0001):
             alm = AlmacenLocal(d)
-            e = ciclo.ejecutar(alm, datos, ["XUSDT"], datos["BTCUSDT"][-1][0] + H)
+            e = ciclo.ejecutar(alm, datos, ["YUSDT"], btc[-1][0] + H)
             props = alm.tabla("propuestas")
             self.assertEqual(len(props), 1)
-            self.assertTrue(props[0]["observacion"])
-            self.assertFalse(props[0]["ejecutada"])
-            self.assertEqual(e["posiciones"], {})
+            self.assertEqual(props[0]["lado"], "corto")
+            self.assertEqual(e["posiciones"], {})                      # spot no va en corto
+            self.assertEqual(e["futuros"]["posiciones"]["YUSDT"]["lado"], "corto")
+            self.assertTrue(props[0]["ejecutada"])
+
+
+class TestFuturos(unittest.TestCase):
+    def abrir(self, lado):
+        fut = ejecucion.nueva_cartera_futuros()
+        plan = dict(lado=lado, entrada=100.0, stop=95.0 if lado == "largo" else 105.0,
+                    objetivo=110.0 if lado == "largo" else 90.0)
+        tam, _ = riesgo.dimensionar_futuros(plan, 1000, 1000)
+        ejecucion.abrir_futuros(fut, "XUSDT", plan, tam, 0)
+        return fut, tam
+
+    def test_tamano_y_garantia(self):
+        fut, tam = self.abrir("largo")
+        self.assertAlmostEqual(tam["riesgo_usd"], 10, delta=0.2)          # 1 % del capital
+        self.assertAlmostEqual(tam["margen"], tam["nocional"] / config.APALANCAMIENTO, places=6)
+        self.assertLess(tam["liquidacion"], 95)                          # liquidación más allá del stop
+        self.assertAlmostEqual(ejecucion.valor_futuros(fut, {"XUSDT": 100.0}), 1000 - tam["comision"]
+                               + tam["cantidad"] * (100 - tam["precio"]), places=4)
+
+    def test_corto_gana_si_baja(self):
+        fut, tam = self.abrir("corto")
+        ops = ejecucion.vigilar_futuros(fut, {"XUSDT": [[0, 100, 101, 89, 90, 1]]})
+        self.assertEqual(ops[0]["motivo"], "objetivo")
+        self.assertGreater(ops[0]["resultado"], 15)
+        self.assertGreater(fut["saldo"], 1000)
+
+    def test_corto_stop_si_sube(self):
+        fut, tam = self.abrir("corto")
+        ops = ejecucion.vigilar_futuros(fut, {"XUSDT": [[0, 100, 106, 99, 104, 1]]})
+        self.assertEqual(ops[0]["motivo"], "stop")
+        self.assertAlmostEqual(ops[0]["resultado"], -10.6, delta=0.8)  # ~1R más costes
+
+    def test_liquidacion_con_hueco(self):
+        fut, tam = self.abrir("largo")
+        ops = ejecucion.vigilar_futuros(fut, {"XUSDT": [[0, 70, 71, 69, 70, 1]]})  # abre un 30 % abajo
+        self.assertEqual(ops[0]["motivo"], "LIQUIDACIÓN")
+        self.assertAlmostEqual(ops[0]["resultado"], -(tam["margen"] + tam["comision"]), places=2)
+
+    def test_financiacion_cada_8_horas(self):
+        fut, tam = self.abrir("largo")
+        velas = [[i * H, 100, 100.5, 99.5, 100, 1] for i in range(33)]  # 8 h y cuarto, sin tocar nada
+        ejecucion.vigilar_futuros(fut, {"XUSDT": velas}, {"XUSDT": 0.0001})
+        pagado = fut["posiciones"]["XUSDT"]["financiacion"]
+        self.assertAlmostEqual(pagado, tam["cantidad"] * 100 * 0.0001, places=6)  # un pago (el largo paga)
+
+    def test_evaluador_corto(self):
+        p = dict(t_ms=0, entrada=100, stop=105, objetivo=90, lado="corto")
+        self.assertEqual(evaluador.evaluar(p, [[0, 100, 101, 89, 90, 1]])["resultado"], "GANA")
+        self.assertEqual(evaluador.evaluar(p, [[0, 100, 106, 99, 104, 1]])["resultado"], "PIERDE")
+        self.assertTrue(evaluador.acierto("NEWS", dict(resultado="GANA", lado="corto", news=dict(puntuacion=-1))))
+        self.assertTrue(evaluador.acierto("JEFE", dict(resultado="GANA", jefe=dict(decision="VENDER"))))
+
+    def test_scout_corto(self):
+        v = serie(300, 100, 0.0)
+        for k in range(-4, 0):
+            v[k][1] = v[k - 1][4]; v[k][4] = v[k][1] * 0.99; v[k][3] = v[k][4] * 0.999; v[k][5] = 10_000
+        self.assertEqual([c["simbolo"] for c in scout.buscar({"XUSDT": v}, "corto")], ["XUSDT"])
+        self.assertEqual(scout.buscar({"XUSDT": v}, "largo"), [])
 
 
 class TestRobustez(unittest.TestCase):

@@ -58,7 +58,8 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
     if univ is None:
         univ = [u["simbolo"] for u in mercado.universo(config.UNIVERSO_N)]
     estado = alm.leer_estado()
-    simbolos = list(dict.fromkeys(["BTCUSDT"] + univ + list((estado or {}).get("posiciones", {}))))
+    abiertas = list((estado or {}).get("posiciones", {})) + list((estado or {}).get("futuros", {}).get("posiciones", {}))
+    simbolos = list(dict.fromkeys(["BTCUSDT"] + univ + abiertas))
     datos = datos if datos is not None else cargar_datos(simbolos)
     if "BTCUSDT" not in datos:
         raise SystemExit("Sin datos de BTC: no se puede decidir nada este ciclo.")
@@ -73,6 +74,13 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
     if estado is None:
         estado = estado_inicial(t, precios["BTCUSDT"])
         mesa.decir("JEFE", f"Arranca la mesa con {config.SALDO_INICIAL:,.0f} USDT ficticios. Comparamos contra mantener BTC.".replace(",", "."))
+    if config.FUTUROS_ACTIVOS and "futuros" not in estado:
+        estado["futuros"] = ejecucion.nueva_cartera_futuros()
+        estado["futuros"].update(inicio_ms=t, btc_inicio=precios["BTCUSDT"])
+        mesa.decir("JEFE", f"Abrimos también una cartera de FUTUROS x{config.APALANCAMIENTO} con "
+                           f"{config.SALDO_INICIAL:,.0f} USDT ficticios: largos con BTC alcista y cortos con BTC bajista. "
+                           "Mismo riesgo por operación (1 %).".replace(",", "."))
+    fut = estado.get("futuros")
     ia = IA(estado)
 
     # 1) EJECUCIÓN vigila las posiciones abiertas vela a vela
@@ -81,22 +89,49 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
         mesa.decir("EJECUCIÓN", ejecucion.mensaje_venta(op), op["simbolo"], "vendió")
     if cerradas:
         alm.guardar_estado(estado)  # primero el estado: si algo falla después, no se cierra dos veces
-        alm.anadir("operaciones", [dict(op, entrada_t=iso(op["entrada_t"]), salida_t=iso(op["salida_t"])) for op in cerradas])
-    if not cerradas:
-        n = len(estado["posiciones"])
-        mesa.tarjeta("EJECUCIÓN", "vigilando" if n else "en espera",
-                     f"Vigilo {n} posición(es): " + ", ".join(s[:-4] for s in estado["posiciones"]) if n else "Sin posiciones abiertas.")
+        alm.anadir("operaciones", [dict(op, cartera="spot", lado="largo", entrada_t=iso(op["entrada_t"]),
+                                        salida_t=iso(op["salida_t"])) for op in cerradas])
+    cerradas_fut = []
+    if fut:
+        tasas = {s: mercado.financiacion(s) for s in fut["posiciones"]}
+        cerradas_fut = ejecucion.vigilar_futuros(fut, datos, tasas)
+        for op in cerradas_fut:
+            mesa.decir("EJECUCIÓN", ejecucion.mensaje_cierre_futuros(op), op["simbolo"], "vendió")
+        if cerradas_fut:
+            alm.guardar_estado(estado)
+            alm.anadir("operaciones", [dict(op, entrada_t=iso(op["entrada_t"]), salida_t=iso(op["salida_t"])) for op in cerradas_fut])
+    if not cerradas and not cerradas_fut:
+        nombres = [s[:-4] + " (spot)" for s in estado["posiciones"]]
+        if fut:
+            nombres += [s[:-4] + (" (largo x" if p["lado"] == "largo" else " (corto x") + f"{p['apalancamiento']})"
+                        for s, p in fut["posiciones"].items()]
+        mesa.tarjeta("EJECUCIÓN", "vigilando" if nombres else "en espera",
+                     ("Vigilo: " + ", ".join(nombres) + ".") if nombres else "Sin posiciones abiertas.")
 
     # 2) RIESGO mira el mercado y los límites
     valor = ejecucion.valor_cartera(estado, precios)
     riesgo.nuevo_dia(estado, datetime.fromtimestamp(t / 1000, tz=timezone.utc).strftime("%Y-%m-%d"), valor)
     mercado_ok, btc_txt = riesgo.mercado(datos["BTCUSDT"])
-    puede, motivo = riesgo.puede_abrir(estado, valor, mercado_ok)
+    lado = riesgo.direccion(mercado_ok)
+    dia = datetime.fromtimestamp(t / 1000, tz=timezone.utc).strftime("%Y-%m-%d")
+    # spot: solo largos
+    puede_spot, motivo_spot = riesgo.puede_abrir(estado, valor, mercado_ok) if lado == "largo" else (False, "en spot no se va en corto")
+    puede_fut, motivo_fut = False, "cartera de futuros desactivada"
+    if fut:
+        valor_fut = ejecucion.valor_futuros(fut, precios)
+        riesgo.nuevo_dia(fut, dia, valor_fut)
+        puede_fut, motivo_fut = riesgo.puede_abrir_futuros(fut, valor_fut, lado, mercado_ok)
+    puede = puede_spot or puede_fut
+    motivo = "; ".join(m for m in (motivo_spot if not puede_spot else "", motivo_fut if not puede_fut else "") if m)
     if mercado_ok != estado.get("mercado_ok"):
-        mesa.decir("RIESGO", btc_txt, "BTCUSDT", "ok" if mercado_ok else "alerta")
+        extra = "" if mercado_ok or not fut else " En futuros se buscan CORTOS."
+        mesa.decir("RIESGO", btc_txt + extra, "BTCUSDT", "ok" if mercado_ok else "alerta")
         estado["mercado_ok"] = mercado_ok
     else:
-        mesa.tarjeta("RIESGO", "ok" if puede else "alerta", btc_txt if puede else f"No se abre nada: {motivo}.")
+        dondes = [n for n, ok in (("spot", puede_spot), ("futuros", puede_fut)) if ok]
+        mesa.tarjeta("RIESGO", "ok" if puede else "alerta",
+                     f"{btc_txt} Se puede abrir en: {', '.join(dondes)} ({'largos' if lado == 'largo' else 'cortos'})."
+                     if puede else f"No se abre nada: {motivo}.")
 
     # 3) Revisar propuestas antiguas (¿qué habría pasado?) para medir a cada agente
     try:
@@ -116,17 +151,17 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
             print(f"No pude evaluar la propuesta {p.get('id')}: {e}")
 
     # 4) SCOUT busca candidatas
-    cands = scout.buscar({s: datos[s] for s in univ if s in datos})
+    cands = scout.buscar({s: datos[s] for s in univ if s in datos}, lado)
     if cands:
-        mesa.decir("SCOUT", scout.mensaje(cands, len(univ)), estado="propone")
+        mesa.decir("SCOUT", scout.mensaje(cands, len(univ), lado), estado="propone")
     else:
-        mesa.tarjeta("SCOUT", "buscando", scout.mensaje(cands, len(univ)))
+        mesa.tarjeta("SCOUT", "buscando", scout.mensaje(cands, len(univ), lado))
 
     # 5) Debate de cada candidata (si RIESGO deja abrir)
     debates = 0
-    observacion = not puede  # no se puede comprar, pero se debate igual para medir a los agentes
+    observacion = not puede  # no se puede abrir en ninguna cartera, pero se debate igual para medir a los agentes
     if cands and observacion:
-        mesa.decir("RIESGO", f"No se compra nada ({motivo}). La mesa debate en modo observación: "
+        mesa.decir("RIESGO", f"No se abre nada ({motivo}). La mesa debate en modo observación: "
                              "se apunta qué habría pasado, sin operar.", estado="veto")
     for c in cands:
         s = c["simbolo"]
@@ -136,14 +171,20 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
             mesa.decir("RIESGO", f"Cupo de {config.MAX_DEBATES_DIA} debates con IA de hoy agotado: hasta mañana.", estado="alerta")
             break
         try:
-            debates += _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, observacion, motivo)
+            debates += _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, observacion, motivo,
+                                lado, puede_spot, puede_fut)
         except Exception as e:  # una candidata problemática no debe parar la mesa
             mesa.decir("SISTEMA", f"Error al debatir {s[:-4]}: {str(e)[:160]}", s, "alerta")
 
     # 6) Curva de la cartera frente a mantener BTC, tarjetas y estado
     valor = ejecucion.valor_cartera(estado, precios)
-    alm.anadir("curva", [dict(t=iso(t), valor=round(valor, 2),
-                              btc=round(config.SALDO_INICIAL * precios["BTCUSDT"] / estado["btc_inicio"], 2))])
+    punto = dict(t=iso(t), valor=round(valor, 2),
+                 btc=round(config.SALDO_INICIAL * precios["BTCUSDT"] / estado["btc_inicio"], 2))
+    if fut:
+        fut["valor"] = round(ejecucion.valor_futuros(fut, precios), 2)
+        fut["precios_pos"] = {s: precios.get(s) for s in fut["posiciones"]}
+        punto["futuros"] = fut["valor"]
+    alm.anadir("curva", [punto])
     for a in ("NEWS", "SENTIMIENTO", "ESCÉPTICO", "JEFE"):
         if mesa.tarjetas[a][0] == "en espera":
             modo = "con IA" if ia.disponible() else "en modo reglas (sin IA)"
@@ -161,15 +202,18 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
     alm.anadir("chat", mesa.chat)
     alm.actualizar_agentes(mesa.filas_agentes())
     alm.guardar_estado(estado)
+    if fut:
+        print(f"Futuros: {fut['valor']:.2f} USDT, {len(fut['posiciones'])} posiciones")
     print(f"Ciclo {estado['ciclos']}: cartera {valor:.2f} USDT, {len(estado['posiciones'])} posiciones, "
           f"{debates} debates, gasto IA {estado['gasto_ia']['total_usd']:.3f} $")
     return estado
 
 
-def _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, observacion, motivo):
+def _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, observacion, motivo,
+             lado="largo", puede_spot=True, puede_fut=False):
     """Debate de una candidata. Devuelve 1 si llegó a debate (cuenta para el cupo) o 0."""
     s = c["simbolo"]
-    plan = charts.plan(datos[s])
+    plan = charts.plan(datos[s], lado)
     mesa.decir("CHARTS", charts.mensaje(s, plan), s, "ok" if plan["valido"] else "descarta")
     ok, mot = riesgo.prefiltro(estado, s, plan, t)
     if not ok:
@@ -189,7 +233,7 @@ def _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, o
     horas = config.ESPERA_TRAS_ESPERAR_H if j["decision"] == "ESPERAR" else config.ESPERA_TRAS_DEBATE_H
     estado.setdefault("enfriamiento", {})[s] = t + horas * 3_600_000
 
-    prop = dict(t=iso(t), t_ms=t, simbolo=s, observacion=observacion, entrada=plan["entrada"], stop=plan["stop"], objetivo=plan["objetivo"],
+    prop = dict(t=iso(t), t_ms=t, simbolo=s, lado=lado, observacion=observacion, entrada=plan["entrada"], stop=plan["stop"], objetivo=plan["objetivo"],
                 rr=plan["rr"], motivo_scout=c["motivo"], tecnico=plan["tec"], news=n, sentimiento=se,
                 esceptico=es, jefe=j, modo_ia=con_ia, ejecutada=False)
     try:
@@ -199,21 +243,39 @@ def _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, o
         pid = None
         mesa.decir("SISTEMA", f"No pude guardar la propuesta de {s[:-4]}: {str(e)[:120]}", s, "alerta")
 
-    if j["decision"] == "COMPRAR" and observacion:
-        mesa.decir("RIESGO", f"{s[:-4]}: el JEFE compraría, pero estamos en observación ({motivo}). Solo se apunta.", s, "veto")
-    elif j["decision"] == "COMPRAR":
-        valor = ejecucion.valor_cartera(estado, precios)
-        puede2, mot2 = riesgo.puede_abrir(estado, valor, mercado_ok)
-        tam, veto = riesgo.dimensionar(plan, valor, estado["saldo"]) if puede2 else (None, mot2)
-        if tam:
-            mesa.decir("RIESGO", f"{s[:-4]}: OK. Arriesgo {tam['riesgo_usd']:.2f} USDT hasta el stop "
-                                 f"({tam['riesgo_usd'] / valor:.1%} del capital; posición {tam['peso']:.0%}).", s, "ok")
-            mesa.decir("EJECUCIÓN", ejecucion.comprar(estado, s, plan, tam, t, pid), s, "compró")
+    entra = j["decision"] in ("COMPRAR", "VENDER")
+    if entra and observacion:
+        mesa.decir("RIESGO", f"{s[:-4]}: el JEFE entraría, pero estamos en observación ({motivo}). Solo se apunta.", s, "veto")
+    elif entra:
+        ejecutada = False
+        if lado == "largo" and puede_spot:  # cartera de spot
+            valor = ejecucion.valor_cartera(estado, precios)
+            puede2, mot2 = riesgo.puede_abrir(estado, valor, mercado_ok)
+            tam, veto = riesgo.dimensionar(plan, valor, estado["saldo"]) if puede2 else (None, mot2)
+            if tam:
+                mesa.decir("RIESGO", f"{s[:-4]} (spot): OK. Arriesgo {tam['riesgo_usd']:.2f} USDT hasta el stop "
+                                     f"({tam['riesgo_usd'] / valor:.1%} del capital; posición {tam['peso']:.0%}).", s, "ok")
+                mesa.decir("EJECUCIÓN", ejecucion.comprar(estado, s, plan, tam, t, pid), s, "compró")
+                ejecutada = True
+            else:
+                mesa.decir("RIESGO", f"Veto a {s[:-4]} en spot: {veto}.", s, "veto")
+        fut = estado.get("futuros")
+        if fut and puede_fut:  # cartera de futuros
+            vf = ejecucion.valor_futuros(fut, precios)
+            puede3, mot3 = riesgo.puede_abrir_futuros(fut, vf, lado, mercado_ok)
+            tam, veto = riesgo.dimensionar_futuros(plan, vf, fut["saldo"]) if puede3 else (None, mot3)
+            if tam:
+                mesa.decir("RIESGO", f"{s[:-4]} (futuros x{config.APALANCAMIENTO}): OK. Arriesgo {tam['riesgo_usd']:.2f} USDT "
+                                     f"hasta el stop ({tam['riesgo_usd'] / vf:.1%}); garantía {tam['margen']:.0f} USDT; "
+                                     f"liquidación a {tam['liquidacion']:.6g}, más allá del stop.", s, "ok")
+                mesa.decir("EJECUCIÓN", ejecucion.abrir_futuros(fut, s, plan, tam, t, pid), s, "compró")
+                ejecutada = True
+            else:
+                mesa.decir("RIESGO", f"Veto a {s[:-4]} en futuros: {veto}.", s, "veto")
+        if ejecutada:
             alm.guardar_estado(estado)
             if pid is not None:
                 alm.actualizar_propuesta(pid, dict(ejecutada=True))
-        else:
-            mesa.decir("RIESGO", f"Veto a {s[:-4]}: {veto}.", s, "veto")
     return 1
 
 

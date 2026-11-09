@@ -7,23 +7,24 @@ from . import config
 
 
 def evaluar(prop, velas):
-    """Devuelve dict(resultado, r, cerrada_ms) o None si aún no se sabe."""
+    """Devuelve dict(resultado, r, cerrada_ms) o None si aún no se sabe. Sirve para largos y cortos."""
     t0, e, s, o = prop["t_ms"], prop["entrada"], prop["stop"], prop["objetivo"]
-    riesgo = e - s
+    k = 1 if prop.get("lado", "largo") == "largo" else -1
+    riesgo = k * (e - s)
     if riesgo <= 0:
         return dict(resultado="NULA", r=0.0, cerrada_ms=t0)
     fin = t0 + config.HORIZONTE_EVAL_H * 3_600_000
-    ultimo = None
     for t, op, h, l, c, _ in velas:
         if t < t0:
             continue
-        if l <= s:  # si en la misma vela toca ambos, se supone lo peor
-            return dict(resultado="PIERDE", r=round((min(op, s) - e) / riesgo, 2), cerrada_ms=t + 900_000)
-        if h >= o:
-            return dict(resultado="GANA", r=round((o - e) / riesgo, 2), cerrada_ms=t + 900_000)
-        ultimo = (t, c)
+        contra, a_favor = (l, h) if k == 1 else (h, l)
+        if k * (contra - s) <= 0:  # si en la misma vela toca ambos, se supone lo peor
+            peor = min(op, s) if k == 1 else max(op, s)
+            return dict(resultado="PIERDE", r=round(k * (peor - e) / riesgo, 2), cerrada_ms=t + 900_000)
+        if k * (a_favor - o) >= 0:
+            return dict(resultado="GANA", r=round(k * (o - e) / riesgo, 2), cerrada_ms=t + 900_000)
         if t + 900_000 >= fin:
-            r = (c - e) / riesgo
+            r = k * (c - e) / riesgo
             return dict(resultado="GANA" if r > 0.25 else "PIERDE" if r < -0.25 else "NEUTRA",
                         r=round(r, 2), cerrada_ms=t + 900_000)
     return None
@@ -39,10 +40,12 @@ def acierto(agente, prop):
         return None if not v else (v == "PASA") != gana
     if agente == "JEFE":
         d = (prop.get("jefe") or {}).get("decision")
-        return None if not d else (d == "COMPRAR") == gana
+        return None if not d else (d in ("COMPRAR", "VENDER")) == gana
     if agente in ("NEWS", "SENTIMIENTO"):
         clave = "news" if agente == "NEWS" else "sentimiento"
         p = (prop.get(clave) or {}).get("puntuacion", 0)
+        if prop.get("lado", "largo") == "corto":
+            p = -p  # en un corto, una nota negativa es "a favor"
         return None if p == 0 else (p > 0) == gana
     if agente == "CHARTS":  # ¿el plan por sí solo funcionó?
         return gana
