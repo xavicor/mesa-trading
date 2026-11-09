@@ -4,6 +4,7 @@ Necesita dos secretos en GitHub: CALLMEBOT_TELEFONO (+34...) y CALLMEBOT_APIKEY.
 Sin ellos, no hace nada. Un fallo al avisar nunca para la mesa.
 Uso: python -m mesa.avisos "texto"   (mensaje de prueba)
 """
+import re
 import os, re, sys, urllib.parse, urllib.request
 
 from . import config
