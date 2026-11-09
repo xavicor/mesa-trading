@@ -118,5 +118,12 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
 ## Historia
 - Estrategia de rupturas en 15 min (reglas solas): −77 % en 4 meses. Descartada.
 - Rotación semanal top 3: −30 % en el mes de validación. Sin ventaja demostrada.
+- **Mesa completa en modo reglas, último mes** (09/11, `herramientas/*_mes.py`, 10/10→09/11, 2.879 reuniones,
+  universo actual de 30 criptos, sin mirar el futuro): Spot 840 $ (−16 %), Futuros x5 718 $ (−28 %),
+  BTC 901 $ (−10 %). 248 operaciones. Pierden sobre todo los LARGOS (spot −160 $, futuros largos −247 $):
+  el filtro de BTC cambió de régimen 84 veces en 30 días y deja entrar largos en rebotes cortos. Los cortos
+  quedan casi a cero (−43 $); como propuestas, +0,33R de media, pero el stop a break-even cortó 19 que habrían
+  llegado al objetivo. En modo reglas el ESCÉPTICO casi nunca dice PASA (19 de 1.248). No se cambia nada hasta
+  el 16/11. Ojo: QQQB (ETF tokenizado) se cuela en el universo (el filtro de terminadas en B pide ≥ 5 letras).
 - Por eso ahora se valida hacia delante (la IA no se puede probar con el pasado).
 - Scripts antiguos (`datos.py`, `bot.py`, `rotacion.py`) en Google Drive, carpeta "Bot criptos".

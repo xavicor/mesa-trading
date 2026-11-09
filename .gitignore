@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 /prueba*/
 .env
+herramientas/datos_mes/
