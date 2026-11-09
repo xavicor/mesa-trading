@@ -75,6 +75,6 @@ def buscar(datos, lado="largo"):
 def mensaje(cands, n_revisadas, lado="largo"):
     que = "subidas" if lado == "largo" else "caídas (para ir en corto)"
     if not cands:
-        return f"Revisadas {n_revisadas} criptos buscando {que}: nada raro esta vuelta."
+        return f"Revisadas {n_revisadas} criptos buscando {que}: ningún retroceso ni ruptura a favor de tendencia en esta vela."
     lista = "; ".join(f"{c['simbolo'][:-4]} ({c['motivo']})" for c in cands)
     return f"Revisadas {n_revisadas} buscando {que}. Candidatas: {lista}."
