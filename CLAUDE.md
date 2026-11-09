@@ -11,6 +11,11 @@ Propietario: Curti. Todo en español (código, mensajes, documentación).
 - **Vercel** sirve el panel estático `panel/index.html` (cuenta `curti`, proyecto `mesa-trading`):
   **https://mesa-trading-six.vercel.app** (cada push a `main` lo redespliega). Lee Supabase cada 30 s.
 - **IA**: xAI/Grok (Responses API, herramientas `web_search` y `x_search`). Sin clave o sin presupuesto → "modo reglas".
+  Tope `PRESUPUESTO_IA_USD` = 9 $ (09/11: el día 1 gastó 1,19 $ con 8 debates; Curti recarga ~4 $ en xAI antes del
+  jueves 12/11). Si el saldo de xAI se acaba antes, cada agente cae a reglas y lo dice en el chat.
+- **Historial de git**: el 09/11 se reescribió para que los 9 commits con autor/committer «Claude» pasen a xavicor
+  (push forzado, contenido idéntico). Commits siempre con autor xavicor <xavicor@users.noreply.github.com> y sin
+  líneas de atribución.
 - Datos de mercado: Binance `data-api.binance.vision` (api.binance.com da 451). Sin cuenta ni claves de exchange.
 
 ## Estructura
@@ -26,7 +31,7 @@ mesa/ciclo.py         orquesta un ciclo completo
 mesa/avisos.py        WhatsApp por CallMeBot: cada compra/venta y resumen diario (≥ 23:00 Madrid)
 panel/index.html      panel web (HTML+JS sin dependencias)
 herramientas/         laboratorio (nunca toca la mesa real): *_mes.py (último mes), laboratorio/ (12 meses, marco largo y tendencia con control aleatorio)
-tests/test_mesa.py    39 pruebas (python -m unittest discover -s tests -t .)
+tests/test_mesa.py    40 pruebas (python -m unittest discover -s tests -t .)
 ```
 
 ## Dos carteras (desde 09/11/2026 06:17)
@@ -137,7 +142,9 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   **Causa principal: costes frente a stop.** Stop mediano 1,21 % (el mínimo de 1,2 % manda casi siempre) →
   costes de ida y vuelta = 0,25R en spot y 0,16R en futuros por operación. Ventaja BRUTA de las propuestas:
   cortos +0,17R (prueba) / −0,02R (examen), largos −0,09R / −0,13R. Los costes se la comen entera.
-  Ojo: `evaluador.py` mide R BRUTO (sin costes), así que el "qué pasó" del panel es optimista.
+  Ojo: `evaluador.py` guarda R BRUTO; desde el 09/11 noche calcula también el **R neto** (`evaluador.r_neto`,
+  0,3 % de costes de ida y vuelta de spot sobre entrada/stop, sin cambiar la base de datos) y el panel lo muestra
+  en propuestas y en "Qué aporta cada agente". Solo medición.
 - **Laboratorio marco largo** (09/11, `herramientas/laboratorio/marco_largo.py` + `analizar_largo.py`; datos con
   `DIAS=432 python3 herramientas/laboratorio/descargar.py` para calentar medias de 4 h). Mismas piezas de la mesa en
   modo reglas sobre velas de 1 h / 4 h, stops 3–5 %, stops vigilados en 15 min; mismo inicio (02/12/2025) y corte
@@ -173,6 +180,10 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   (ZEC +90 $, NEAR +48 $; sin ellas −58 $) y la de futuros tiene pocas operaciones. Pista para seguir midiendo, no ventaja.
   Hecho en paralelo al de tendencia (otro chat) y coherente con él: las rupturas de 20 días son lo único que aguanta.
   Solo usó datos desde 09/2025 (el tramo virgen jun–nov 2025 sigue sin abrir).
+- **Tramo virgen para donchian10** (decidido 09/11/2026 23:55 con Curti, ANTES de abrirlo; detalle y comandos en
+  `criterio_tendencia.py`): 01/06/2025 → 02/12/2025, donchian10 tal cual, 200 tiradas de azar, mismo criterio pero
+  ≥ 30 operaciones; aprueba si spot o futuros cumple todo. ruptura20 solo informativa. Una sola apertura.
+  Ojo: el universo sale de la lista de criptos con más volumen HOY (sesgo de supervivencia, más fuerte en 2025).
 - Por eso ahora se valida hacia delante (la IA no se puede probar con el pasado).
 - Observación del día 1 (09/11, sin cambiar nada hasta el 16/11): la IA rechazó las 15 propuestas (en reglas el
   ESCÉPTICO casi nunca dice PASA). En cortos rechaza tanto con RSI ~35 ("sobreventa") como con RSI ~45–50 ("neutral"):

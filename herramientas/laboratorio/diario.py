@@ -26,7 +26,8 @@ from mesa.indicadores import ema, atr
 
 LAB = "herramientas/laboratorio/datos"
 DIA = 86_400_000
-INICIO = 1764633600000   # 02/12/2025
+INICIO = int(os.getenv("INICIO_MS", "1764633600000"))   # 02/12/2025 (tramo virgen: ver criterio_tendencia.py)
+FIN = int(os.getenv("FIN_MS", "0")) or 10 ** 15
 CORTE = "2026-07-10"
 CS = config.COMISION + config.DESLIZAMIENTO          # spot, por lado
 CF = config.COMISION_FUT + config.DESLIZAMIENTO      # futuros, por lado
@@ -53,7 +54,7 @@ I = {s: {v[0]: i for i, v in enumerate(vs)} for s, vs in D.items()}
 BTC = D["BTCUSDT"]
 BTC_E50 = ema([v[4] for v in BTC], 50)
 ATR = {s: atr(vs) for s, vs in D.items()}
-dias = [v[0] for v in BTC if v[0] >= INICIO]
+dias = [v[0] for v in BTC if INICIO <= v[0] < FIN]
 
 
 def fecha(t): return time.strftime("%Y-%m-%d", time.gmtime(t / 1000))
@@ -204,7 +205,7 @@ def caida(xs):
 res = {}
 for var in ("ruptura20", "ruptura20_fut", "rotacion", "btc_filtro", "btc"):
     res[var] = simular(var)
-json.dump({k: dict(curva=v[0], operaciones=v[1]) for k, v in res.items()}, open(f"{LAB}/diario.json", "w"))
+json.dump({k: dict(curva=v[0], operaciones=v[1]) for k, v in res.items()}, open(f"{LAB}/diario{'_virgen' if os.getenv('FIN_MS') else ''}.json", "w"))
 ref = res["btc_filtro"][0][-1][1]
 print(f"{'variante':14} {'prueba':>8} {'examen':>8} {'total':>8} {'caída':>6} {'ops':>4} {'gan%':>5}  aprueba")
 for var, (cv, ops) in res.items():

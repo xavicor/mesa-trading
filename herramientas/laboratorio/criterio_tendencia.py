@@ -8,11 +8,22 @@ Una cartera (spot o futuros) pasa un tramo si cumple las 4 condiciones:
   4. al menos 60 operaciones cerradas en el tramo
 Una variante pasa si la MISMA cartera pasa la prueba y el examen. Solo entonces se abre el tramo virgen
 (jun–nov 2025), que debe pasar igual.
+
+TRAMO VIRGEN (decidido el 09/11/2026 a las 23:55, ANTES de abrirlo, con permiso de Curti):
+  - Solo decide donchian10, tal cual (sin tocar nada). ruptura20 (diario.py) se mira solo como dato.
+  - Tramo: 01/06/2025 → 02/12/2025 (justo antes de la prueba). 200 tiradas de azar.
+  - Mismo criterio salvo el mínimo de operaciones: 30 en vez de 60 (el tramo dura 6 meses, no 7-8;
+    rebaja algo la exigencia y Curti lo aceptó). Aprueba si spot O futuros cumple las 4 condiciones.
+  - Se abre UNA sola vez. Si aprueba → donchian10 pasa a simulación hacia delante junto a la mesa (sin IA).
+    Si no → se cierra el laboratorio de reglas.
+  Comando: INICIO_MS=1748736000000 FIN_MS=1764633600000 python3 herramientas/laboratorio/tendencia.py donchian10 200
+           python3 herramientas/laboratorio/criterio_tendencia.py donchian10 --virgen --min-ops 30
 """
 import json, sys
 LAB = "herramientas/laboratorio/datos"
 virgen = "--virgen" in sys.argv
-VARS = [a for a in sys.argv[1:] if not a.startswith("--")] or ["h4_ref", "h4_trail", "donchian", "donchian10"]
+MIN_OPS = int(sys.argv[sys.argv.index("--min-ops") + 1]) if "--min-ops" in sys.argv else 60
+VARS = [a for a in sys.argv[1:] if not a.startswith("--") and not a.isdigit()] or ["h4_ref", "h4_trail", "donchian", "donchian10"]
 
 
 def p95(xs):
@@ -23,7 +34,7 @@ def p95(xs):
 def revisar(t, azar, tramo, cart):
     c = t[cart]
     ref = p95([a[tramo][cart]["pct"] for a in azar if tramo in a])
-    conds = [c["r"] > 0, c["pct"] > 0 and (ref is None or c["pct"] > ref), c["caida"] < 25, c["ops"] >= 60]
+    conds = [c["r"] > 0, c["pct"] > 0 and (ref is None or c["pct"] > ref), c["caida"] < 25, c["ops"] >= MIN_OPS]
     return all(conds), conds, ref
 
 
