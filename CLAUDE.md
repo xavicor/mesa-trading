@@ -25,7 +25,7 @@ mesa/evaluador.py     sigue cada propuesta 48 h ("qué habría pasado") para med
 mesa/ciclo.py         orquesta un ciclo completo
 mesa/avisos.py        WhatsApp por CallMeBot: cada compra/venta y resumen diario (≥ 23:00 Madrid)
 panel/index.html      panel web (HTML+JS sin dependencias)
-herramientas/         laboratorio (nunca toca la mesa real): *_mes.py (último mes), laboratorio/ (12 meses y marco largo)
+herramientas/         laboratorio (nunca toca la mesa real): *_mes.py (último mes), laboratorio/ (12 meses, marco largo y tendencia con control aleatorio)
 tests/test_mesa.py    39 pruebas (python -m unittest discover -s tests -t .)
 ```
 
@@ -149,6 +149,21 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   las señales es ~0 o negativa en el examen (largos −0,16 a −0,21R; cortos −0,09/−0,10R). Conclusión: el problema no
   eran solo los costes; con reglas no hay ventaja en ningún marco. Si se sigue, un marco largo abarata (menos
   operaciones y menos debates de IA), pero la ventaja tendría que ponerla la IA.
+- **Laboratorio tendencia + control aleatorio** (09/11 noche, `herramientas/laboratorio/tendencia.py VARIANTE 200` +
+  `criterio_tendencia.py`; datos con `DIAS=740 python3 herramientas/laboratorio/descargar.py`, 102 criptos desde
+  27/10/2024). Variantes y criterio decididos ANTES de ver resultados: h4_ref (= h4 anterior; lo reproduce:
+  Spot −7,5 %/−0,4 %, Fut −2,1 %/−23,5 %), h4_trail (señales de la mesa, sin objetivo, stop que sigue a 3 ATR,
+  20 días), donchian (rompe máx./mín. de 20 días en 4 h a favor de BTC sobre/bajo su media de 50 días, stop 3 ATR
+  que sigue al precio) y donchian10 (igual, solo las 10 con más volumen). Control: 200 tiradas con moneda y momento
+  al azar, mismo lado, stops, salidas y frecuencia. Criterio: la MISMA cartera debe cumplir en prueba y examen
+  R neto > 0, resultado > 0 y > percentil 95 del azar, caída < 25 % y ≥ 60 operaciones. **No pasa ninguna** →
+  el tramo virgen (jun–nov 2025) no se ha abierto y sigue sin mirar. Detalle (prueba/examen, % frente al azar):
+  h4_ref Fut −23,5 % en examen, peor que el 96 % del azar (las señales actuales restan). h4_trail mixto
+  (Fut +13 %/−19 %). donchian = azar (supera al 42–77 %). **donchian10** es lo único consistente: positivo en las
+  4 casillas (Spot +1,2 %/+11,7 %, Fut +8,8 %/+3,8 %, caída ≤ 11 %, supera al 86–98 % del azar), pero solo pasa
+  el p95 en 1 de 4 y tiene 31–80 operaciones por tramo (pocas para descartar suerte). No se ajusta nada.
+  Conclusión: se cierra el laboratorio de reglas. Única pista: donchian10 tal cual, que solo podría confirmarse
+  hacia delante o en el tramo virgen (decisión de Curti).
 - Por eso ahora se valida hacia delante (la IA no se puede probar con el pasado).
 - Observación del día 1 (09/11, sin cambiar nada hasta el 16/11): la IA rechazó las 15 propuestas (en reglas el
   ESCÉPTICO casi nunca dice PASA). En cortos rechaza tanto con RSI ~35 ("sobreventa") como con RSI ~45–50 ("neutral"):
