@@ -189,7 +189,8 @@ dialog.ayuda::backdrop{background:rgba(17,24,39,.35)}
 .ayuda h3{color:var(--tinta);font-size:14.5px;margin:18px 0 6px}
 .ayuda ul{padding-left:20px;margin:6px 0} .ayuda li{margin:4px 0} .ayuda b{color:var(--tinta)}
 .ayuda .resumen{font-size:15.5px;color:var(--tinta);border-left:3px solid var(--spot);padding-left:12px;margin:14px 0 4px}
-.ayuda dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px} .ayuda dt{color:var(--tinta);font-weight:700} .ayuda dd{margin:0}
+.ayuda dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px} .ayuda dt{color:var(--tinta);font-weight:700} .ayuda dd{margin:0} .ayuda dt small{display:block;font-weight:400;font-size:11px;opacity:.65}
+@media (max-width:600px){.ayuda dl{grid-template-columns:1fr;gap:2px} .ayuda dd{margin-bottom:10px} .ayuda dt small{display:inline;margin-left:4px}}
 @media (prefers-reduced-motion:no-preference){.pista i{transition:width .6s ease}}
 </style>
 </head>
@@ -329,15 +330,17 @@ dialog.ayuda::backdrop{background:rgba(17,24,39,.35)}
     <h3>Qué es la R</h3>
     <p>La unidad de riesgo: lo que se pierde si salta el stop (el 1 % del capital, unos 10 USDT). +2R es ganar el doble de lo arriesgado; −1R, perder lo previsto.</p>
     <h3>Quién es quién</h3>
+    <p>Cada 15 minutos la mesa se reúne en este orden. Los agentes de <b>reglas</b> no gastan nada; los de <b>IA</b> solo entran cuando una candidata ya ha pasado los filtros.</p>
     <dl>
-      <dt>SCOUT</dt><dd>Revisa las 30 criptos con más volumen y propone entradas tempranas: retrocesos a su media y rupturas de rango.</dd>
-      <dt>CHARTS</dt><dd>Fija la entrada, el stop y el objetivo, ya descontadas las comisiones.</dd>
-      <dt>NEWS</dt><dd>Busca noticias recientes que expliquen el movimiento.</dd>
-      <dt>SENTIMIENTO</dt><dd>Lee lo que se dice en X y avisa si huele a euforia o a inflado.</dd>
-      <dt>ESCÉPTICO</dt><dd>Lleva la contraria: busca motivos para no entrar.</dd>
-      <dt>RIESGO</dt><dd>Tiene veto. Arriesga como mucho el 1 % del capital por operación, limita a 4 posiciones y frena si el día va mal.</dd>
-      <dt>JEFE</dt><dd>Escucha a todos y decide comprar (o vender en corto), esperar o pasar.</dd>
-      <dt>EJECUCIÓN</dt><dd>Abre y cierra las posiciones en las dos carteras y vigila stops, objetivos y liquidación.</dd>
+      <dt>1 · SCOUT <small>(reglas)</small></dt><dd>Revisa las 30 criptos con más volumen y busca entradas tempranas: un retroceso a su media de 50 velas que empieza a girar a favor, o la ruptura de un rango estrecho de 6 horas con volumen alto. Propone las candidatas.</dd>
+      <dt>2 · CHARTS <small>(reglas)</small></dt><dd>Para cada candidata calcula la entrada, el stop (mínimo 1,2 %) y el objetivo, y cuánto se gana frente a lo que se arriesga, ya descontadas las comisiones.</dd>
+      <dt>3 · RIESGO <small>(reglas, con veto)</small></dt><dd>Antes de la IA descarta lo que llega tarde (RSI extremo o precio muy estirado), lo que no tiene tendencia y lo que no compensa. Mira a BTC: si está alcista se buscan compras; si está bajista, spot no opera y futuros busca cortos. Después del JEFE fija el tamaño (arriesga el 1 % del capital hasta el stop) y frena si hay demasiadas posiciones o el día va mal.</dd>
+      <dt>4 · NEWS <small>(IA)</small></dt><dd>Busca noticias recientes de esa moneda y explica por qué se mueve.</dd>
+      <dt>5 · SENTIMIENTO <small>(IA)</small></dt><dd>Mira en X/Twitter el ánimo de la gente: euforia, miedo o indiferencia.</dd>
+      <dt>6 · ESCÉPTICO <small>(IA)</small></dt><dd>Lleva la contraria y busca todos los motivos para no entrar.</dd>
+      <dt>7 · JEFE <small>(IA)</small></dt><dd>Lee a todos y decide COMPRAR (largo), VENDER (corto), ESPERAR o PASAR, con una frase que lo justifica.</dd>
+      <dt>8 · EJECUCIÓN <small>(reglas)</small></dt><dd>Abre la operación simulada en spot y/o futuros x5 con comisiones y deslizamiento, vigila vela a vela stops, objetivos y liquidación, registra cada operación y avisa por WhatsApp.</dd>
+      <dt>EVALUADOR <small>(por detrás)</small></dt><dd>Sigue cada propuesta durante 48 horas, también las que se pasaron, y apunta qué habría pasado. Así se sabe qué agente acierta (por ejemplo, cuántas veces tuvo razón el escéptico al decir «no»).</dd>
     </dl>
     <h3>Modo observación</h3>
     <p>Cuando no se puede operar, la mesa debate igual y apunta qué habría pasado. Así se mide si cada agente acierta.</p>
