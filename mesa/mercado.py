@@ -21,6 +21,16 @@ def _get(ruta, **params):
             time.sleep(2 * (intento + 1))
 
 
+OTRAS_COTIZACIONES = ("USDC", "FDUSD", "TRY", "BTC", "ETH", "EUR", "JPY", "BRL")
+
+
+def es_accion_tokenizada(base, pares):
+    """Las acciones/fondos tokenizados de Binance acaban en B y solo cotizan contra USDT.
+    Las criptos reales que acaban en B (ARB, SHIB, CKB, TRB...) cotizan también contra otras monedas.
+    (Efecto secundario aceptado: excluye criptos menores en B que solo cotizan en USDT, p. ej. DGB.)"""
+    return base.endswith("B") and not any(base + q in pares for q in OTRAS_COTIZACIONES)
+
+
 def ahora_ms():
     return int(time.time() * 1000)
 
@@ -28,6 +38,7 @@ def ahora_ms():
 def universo(n=30):
     """Los n pares USDT con más volumen en 24 h, sin monedas estables, oro ni tokens apalancados."""
     t = _get("ticker/24hr")
+    pares = {x["symbol"] for x in t}
     out = []
     for x in t:
         s = x["symbol"]
@@ -37,6 +48,8 @@ def universo(n=30):
         if base in EXCLUIR or base.endswith(("UP", "DOWN", "BULL", "BEAR")):
             continue
         if len(base) >= 5 and base.endswith("B") and base[:-1].isalpha():  # acciones tokenizadas (SNDKB, CRCLB...)
+            continue
+        if es_accion_tokenizada(base, pares):  # también las cortas (QQQB, AMDB, SPYB...)
             continue
         if float(x["lastPrice"]) <= 0 or float(x["quoteVolume"]) <= 0 or int(x.get("count", 1)) == 0:
             continue

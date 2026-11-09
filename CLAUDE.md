@@ -25,7 +25,7 @@ mesa/evaluador.py     sigue cada propuesta 48 h ("qué habría pasado") para med
 mesa/ciclo.py         orquesta un ciclo completo
 mesa/avisos.py        WhatsApp por CallMeBot: cada compra/venta y resumen diario (≥ 23:00 Madrid)
 panel/index.html      panel web (HTML+JS sin dependencias)
-tests/test_mesa.py    38 pruebas (python -m unittest discover -s tests -t .)
+tests/test_mesa.py    39 pruebas (python -m unittest discover -s tests -t .)
 ```
 
 ## Dos carteras (desde 09/11/2026 06:17)
@@ -37,7 +37,8 @@ tests/test_mesa.py    38 pruebas (python -m unittest discover -s tests -t .)
   ~19,5 % en contra (margen de mantenimiento 0,5 %), siempre más allá del stop. Precios: velas de spot.
 - Una sola decisión del JEFE (COMPRAR en largo / VENDER en corto) se aplica en las carteras que puedan.
 - `curva.futuros`, `operaciones.cartera/lado/apalancamiento/financiacion`, `propuestas.lado`.
-- Universo sin acciones tokenizadas (MUB, CRCLB, terminadas en B...).
+- Universo sin acciones tokenizadas: terminadas en B que solo cotizan en USDT (`mercado.es_accion_tokenizada`;
+  09/11, quitó QQQB). Efecto aceptado: excluye criptos menores en B solo con USDT (p. ej. DGB).
 
 ## Orden de un ciclo
 EJECUCIÓN vigila stops/objetivos vela a vela → RIESGO (filtro BTC, pérdida diaria, nº posiciones) →
@@ -124,6 +125,6 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   el filtro de BTC cambió de régimen 84 veces en 30 días y deja entrar largos en rebotes cortos. Los cortos
   quedan casi a cero (−43 $); como propuestas, +0,33R de media, pero el stop a break-even cortó 19 que habrían
   llegado al objetivo. En modo reglas el ESCÉPTICO casi nunca dice PASA (19 de 1.248). No se cambia nada hasta
-  el 16/11. Ojo: QQQB (ETF tokenizado) se cuela en el universo (el filtro de terminadas en B pide ≥ 5 letras).
+  el 16/11. QQQB (ETF tokenizado) se colaba en el universo: corregido el 09/11.
 - Por eso ahora se valida hacia delante (la IA no se puede probar con el pasado).
 - Scripts antiguos (`datos.py`, `bot.py`, `rotacion.py`) en Google Drive, carpeta "Bot criptos".

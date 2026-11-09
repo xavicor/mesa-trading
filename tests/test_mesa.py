@@ -236,6 +236,15 @@ class TestCicloCompleto(unittest.TestCase):
             self.assertEqual(len(alm.tabla("agentes")), 8)
             self.assertGreaterEqual(len(alm.tabla("curva")), 1)
 
+class PruebaAccionesTokenizadas(unittest.TestCase):
+    def test_excluye_acciones_cortas_y_deja_criptos_en_b(self):
+        from mesa.mercado import es_accion_tokenizada
+        pares = {"QQQBUSDT", "AMDBUSDT", "ARBUSDT", "ARBBTC", "SHIBUSDT", "SHIBTRY", "CKBUSDT", "CKBUSDC", "BTCUSDT"}
+        self.assertTrue(es_accion_tokenizada("QQQB", pares))
+        self.assertTrue(es_accion_tokenizada("AMDB", pares))
+        for b in ("ARB", "SHIB", "CKB", "BTC"):
+            self.assertFalse(es_accion_tokenizada(b, pares))
+
 
 if __name__ == "__main__":
     unittest.main()
@@ -424,3 +433,4 @@ class TestAvisos(unittest.TestCase):
         from mesa import avisos
         with mock.patch.object(avisos, "TELEFONO", ""), mock.patch.object(avisos, "APIKEY", ""):
             self.assertFalse(avisos.enviar("hola"))
+
