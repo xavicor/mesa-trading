@@ -131,6 +131,24 @@ td b{color:var(--tinta)}
 .barra{height:6px;border-radius:3px;background:#1d2f4b;overflow:hidden;margin-top:4px}
 .barra i{display:block;height:100%;background:var(--laton)}
 .error{background:#3a1c1c;border:1px solid #6a2c2c;color:#f6b0b0;padding:10px 14px;border-radius:var(--r-m);display:none}
+/* ayuda */
+.btn-ayuda{background:transparent;border:1px solid var(--filo-2);color:var(--tinta);border-radius:999px;padding:5px 14px;font:500 13px "IBM Plex Sans";cursor:pointer}
+.btn-ayuda:hover{border-color:var(--laton);color:var(--laton-claro)}
+dialog.ayuda{max-width:680px;width:calc(100% - 32px);max-height:calc(100% - 48px);background:var(--pano);color:var(--tinta);border:1px solid var(--filo-2);border-radius:var(--r-l);padding:0;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+dialog.ayuda::backdrop{background:rgba(5,10,20,.7)}
+.ayuda .cab-ayuda{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid var(--filo);position:sticky;top:0;background:var(--pano)}
+.ayuda .cab-ayuda h2{margin:0;font-size:18px}
+.ayuda .cerrar{background:transparent;border:1px solid var(--filo-2);color:var(--tinta-2);border-radius:var(--r-s);padding:4px 10px;font:500 13px "IBM Plex Sans";cursor:pointer}
+.ayuda .cuerpo{padding:6px 22px 22px;font-size:14.5px;line-height:1.6;color:var(--tinta-2)}
+.ayuda h3{color:var(--tinta);font-size:15px;margin:20px 0 6px}
+.ayuda p{margin:6px 0}
+.ayuda ul{margin:6px 0;padding-left:20px}
+.ayuda li{margin:4px 0}
+.ayuda b{color:var(--tinta)}
+.ayuda .resumen{font-size:16px;color:var(--tinta);border-left:3px solid var(--laton);padding-left:12px;margin:16px 0 4px}
+.ayuda dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0}
+.ayuda dt{color:var(--tinta);font-weight:600}
+.ayuda dd{margin:0}
 footer{max-width:1440px;margin:0 auto;padding:0 clamp(16px,3vw,32px) 32px;color:var(--tinta-3);font-size:12px;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 </style>
 </head>
@@ -142,7 +160,41 @@ footer{max-width:1440px;margin:0 auto;padding:0 clamp(16px,3vw,32px) 32px;color:
   </div>
   <span class="aviso-sim">Simulación con dinero ficticio</span>
   <div class="vivo" aria-live="polite"><span class="luz" id="luz"></span><span id="estado-texto">Conectando…</span></div>
+  <button class="btn-ayuda" id="abrir-ayuda" aria-haspopup="dialog">Ayuda</button>
 </header>
+
+<dialog class="ayuda" id="ayuda" aria-labelledby="ayuda-titulo">
+  <div class="cab-ayuda"><h2 id="ayuda-titulo">Cómo funciona la mesa</h2><button class="cerrar" id="cerrar-ayuda">Cerrar</button></div>
+  <div class="cuerpo">
+    <p class="resumen">No es scalping: es trading de corto plazo, de horas a 2 días. Lo que en inglés llaman <i>swing trading</i> corto.</p>
+
+    <h3>Cómo opera</h3>
+    <ul>
+      <li>Mira el mercado <b>cada 15 minutos</b>, con velas de 15 minutos.</li>
+      <li>Busca <b>subidas con fuerza</b> (volumen raro o un buen arreón) en criptos que ya están en tendencia alcista. Solo compra; no apuesta a la baja.</li>
+      <li>Cada operación tiene un <b>stop</b> de entre el 1,2 % y el 7 % por debajo de la entrada y un <b>objetivo</b> de entre el 4 % y el 10 % por encima. Si en 48 horas no ha tocado ninguno de los dos, vende.</li>
+      <li>Hace <b>pocas operaciones</b>: como mucho unas pocas al día, y ninguna si BTC está bajista.</li>
+    </ul>
+
+    <h3>Por qué no scalping</h3>
+    <p>El scalping busca movimientos del 0,1–0,5 % en segundos o minutos, con muchísimas operaciones. Con unas comisiones del 0,3 % por operación completa, en un bot pequeño como este se comerían todo el beneficio. Por eso el stop mínimo es del 1,2 %.</p>
+
+    <h3>Quién es quién en la mesa</h3>
+    <dl>
+      <dt>SCOUT</dt><dd>Revisa las 30 criptos con más volumen y propone las que se mueven con fuerza.</dd>
+      <dt>CHARTS</dt><dd>Fija en el gráfico la entrada, el stop y el objetivo, ya descontadas las comisiones.</dd>
+      <dt>NEWS</dt><dd>Busca noticias recientes que expliquen el movimiento.</dd>
+      <dt>SENTIMIENTO</dt><dd>Lee lo que se dice en X y avisa si huele a euforia o a inflado.</dd>
+      <dt>ESCÉPTICO</dt><dd>Lleva la contraria: busca motivos para no entrar.</dd>
+      <dt>RIESGO</dt><dd>Tiene veto. Arriesga como mucho el 1 % del capital por operación, limita a 4 posiciones y frena si BTC está bajista o si el día va mal.</dd>
+      <dt>JEFE</dt><dd>Escucha a todos y decide comprar, esperar o pasar, con una frase que lo justifique.</dd>
+      <dt>EJECUCIÓN</dt><dd>Compra y vende (en simulación, con comisiones incluidas) y vigila stops y objetivos.</dd>
+    </dl>
+
+    <h3>Modo observación</h3>
+    <p>Cuando no se puede comprar (por ejemplo, con BTC bajista), la mesa debate igual y apunta qué habría pasado. Así se mide si cada agente acierta, aunque no se opere.</p>
+  </div>
+</dialog>
 
 <main>
   <div class="error" id="error" role="alert"></div>
@@ -460,6 +512,10 @@ async function refrescar() {
     $("error").style.display = "block";
   }
 }
+const dlg = $("ayuda");
+$("abrir-ayuda").onclick = () => dlg.showModal();
+$("cerrar-ayuda").onclick = () => dlg.close();
+dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
 pintarFiltros(); refrescar(); setInterval(refrescar, 30000);
 </script>
 </body>
