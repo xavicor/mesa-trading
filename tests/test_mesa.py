@@ -234,3 +234,16 @@ class TestRobustez(unittest.TestCase):
         ok, mot = riesgo.prefiltro(e, "XUSDT", plan, 0)
         self.assertFalse(ok)
         self.assertIn("tendencia", mot)
+
+
+class TestDosRelojes(unittest.TestCase):
+    def test_misma_vela_no_repite(self):
+        datos = TestCicloCompleto().datos()
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "IA_PROVEEDOR", "ninguna"):
+            alm = AlmacenLocal(d)
+            t = datos["BTCUSDT"][-1][0] + H
+            ciclo.ejecutar(alm, datos, ["XUSDT"], t)
+            n = len(alm.tabla("chat"))
+            e = ciclo.ejecutar(alm, datos, ["XUSDT"], t + 60_000)
+            self.assertEqual(len(alm.tabla("chat")), n)
+            self.assertEqual(e["ciclos"], 1)

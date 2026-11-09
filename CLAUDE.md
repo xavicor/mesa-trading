@@ -52,6 +52,10 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
 ## Límites conocidos
 - GitHub Actions en repo privado: ~2.000 min/mes gratis; este bot gasta ~3.000/mes. Vale para la semana de
   prueba; para seguir más tiempo: repo público, o mover el reloj a otro sitio (Supabase cron / servidor propio).
+- **El reloj de GitHub no arrancó la primera noche** (0 ejecuciones "Scheduled" en >1 h). Respaldo preparado:
+  `supabase/reloj.sql` (pg_cron + pg_net disparan el workflow cada 15 min). Necesita un token fine-grained
+  de GitHub (solo este repo, Actions: read/write) guardado en Supabase Vault como `github_token`.
+  Si llegan dos avisos en la misma vela, `ciclo.py` no repite la reunión (`ultima_vela_ms`).
 - Las ejecuciones programadas de GitHub pueden retrasarse varios minutos. En simulación no importa
   (EJECUCIÓN revisa vela a vela lo que pasó), pero con dinero real los stops deben ser órdenes en el exchange.
 - Para dinero real, GitHub Actions no sirve: sus servidores están en EE. UU. y Binance.com los bloquea (451).

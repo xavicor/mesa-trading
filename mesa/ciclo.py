@@ -63,6 +63,9 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
     if "BTCUSDT" not in datos:
         raise SystemExit("Sin datos de BTC: no se puede decidir nada este ciclo.")
     t = max(t, datos["BTCUSDT"][-1][0] + 900_000)  # hora = cierre de la última vela
+    if estado and estado.get("ultima_vela_ms") == datos["BTCUSDT"][-1][0]:
+        print("Esta vela ya se procesó (dos relojes a la vez): no se repite la reunión.")
+        return estado
     precios = {s: v[-1][4] for s, v in datos.items()}
     mesa = Mesa(t)
     ia = None
@@ -150,6 +153,7 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
         mesa.tarjeta("CHARTS", "en espera", "Sin candidatas que analizar.")
     estado["enfriamiento"] = {k: v for k, v in estado.get("enfriamiento", {}).items() if v > t}
     estado["ultimo_ciclo_ms"] = t
+    estado["ultima_vela_ms"] = datos["BTCUSDT"][-1][0]
     estado["ciclos"] = estado.get("ciclos", 0) + 1
     estado["valor"] = round(valor, 2)
     estado["precios_pos"] = {s: precios.get(s) for s in estado["posiciones"]}
