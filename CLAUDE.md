@@ -25,7 +25,7 @@ mesa/evaluador.py     sigue cada propuesta 48 h ("qué habría pasado") para med
 mesa/ciclo.py         orquesta un ciclo completo
 mesa/avisos.py        WhatsApp por CallMeBot: cada compra/venta y resumen diario (≥ 23:00 Madrid)
 panel/index.html      panel web (HTML+JS sin dependencias)
-tests/test_mesa.py    35 pruebas (python -m unittest discover -s tests -t .)
+tests/test_mesa.py    38 pruebas (python -m unittest discover -s tests -t .)
 ```
 
 ## Dos carteras (desde 09/11/2026 06:17)
@@ -65,18 +65,29 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
 - La IA reintenta ante saturación (429/5xx) y cae al modelo de reserva `grok-4.20-0309-non-reasoning`;
   si aun así falla, el agente decide por reglas y lo dice en el chat.
 
-## Panel (diseño v2, 09/11/2026, estilo "ventana de escritorio" claro)
-- Inspirado en el panel de un vídeo de GROK BOT que gustó a Curti (no se copia su marca ni logo).
-- De arriba abajo: barra de ventana (EN VIVO, Ayuda) → franja de cotizaciones (Binance público, CORS ok,
-  cada 60 s) → cabecera MESA + saldos Spot/Futuros → progreso de la semana (día X de 7) → cadena de
-  8 agentes (tarjetas pastel con métrica del día y sello BLOQUEA/PASA/OPERA; clic = filtra chat) + chips
-  de candidatas → "Dónde está el dinero" (dona) + gráfica de 3 líneas → `$ tail -f mesa.log`
-  (ENTRA/SALE/FILTRA/DECIDE/PASA sacados del chat de hoy) + riesgo y caída máxima → posiciones + aporte
-  de agentes → historial → propuestas → chat completo plegable.
-- Colores gráfica (validados, fondo blanco, con etiquetas directas por contraste): Spot `#1baf7a`,
-  Futuros `#eb6834`, BTC `#2a78d6`. Tipografía Inter + JetBrains Mono.
-- Verificación visual: `/tmp/captura.py` (Playwright + Chrome, escritorio y móvil). Si Vercel no publica
-  un push, un commit vacío fuerza el redespliegue.
+## Panel (diseño v3, 09/11/2026, estilo "mesa de control" claro)
+- Inspirado en el panel de un vídeo de TikTok (GROK BOT) que gustó a Curti; no se copia marca ni logo
+  (logo propio: mesa redonda vista desde arriba con 8 asientos).
+- De arriba abajo: cabecera + 4 contadores del día con minigráfica acumulada (señales, descartadas,
+  operaciones, bloqueadas) → barra del día 00–24 h con reloj, una marca por reunión (curva) y por operación,
+  "día X de 7" → tarjeta principal con pestañas **En directo / Resumen 24 h**:
+  - En directo: mercados (4 criptos: candidatas recientes + más señaladas + BTC/ETH/SOL/XRP, precio y
+    velas 1 h de Binance; clic = filtra el registro) → núcleo "la mesa" con burbuja de la última decisión →
+    8 agentes (icono, papel, métrica, nº de mensajes hoy; clic = filtra el chat). Cables SVG animados
+    (se resaltan los agentes activos y al pasar el ratón; ocultos < 1020 px). Debajo: descartadas con anillo,
+    puerta de riesgo (✓ pasa a debate, ✕ descartada, ámbar = bloqueada) y límites (pérdida del día, posiciones,
+    debates IA, BTC), resultado (gráfica 3 líneas + $ por cartera, caída y pastilla "frente a BTC") y
+    cubos por hora (operadas / frenadas).
+  - Resumen 24 h: resultado de spot+futuros frente a 2.000 en BTC, "a mano 8 h/día vs 24/7", bloqueadas,
+    trabajo por agente (mensajes 24 h).
+- Clasificación de eventos (`clasificar` en el panel, a partir del chat): señal = cada candidata de SCOUT;
+  descartada = RIESGO "Descarto" o JEFE PASAR/ESPERAR; bloqueada = "Veto", cupo de IA agotado u observación;
+  operación = apertura de EJECUCIÓN.
+- Debajo: registro de órdenes (8, "ver más"), posiciones, dónde está el dinero, riesgo y caída máxima,
+  aporte de agentes, historial, propuestas y chat completo. Ayuda en un diálogo.
+- Colores gráfica: Spot `#1baf7a`, Futuros `#eb6834`, BTC `#2a78d6`. Tipografía Inter + JetBrains Mono.
+- Verificación visual: Playwright (Chromium con el proxy de `HTTPS_PROXY`), escritorio 1360 px y móvil 390 px,
+  y prueba de clics. Si Vercel no publica un push, un commit vacío fuerza el redespliegue.
 
 ## Límites conocidos
 - GitHub Actions en repo privado: ~2.000 min/mes gratis; este bot gasta ~3.000/mes. Vale para la semana de
