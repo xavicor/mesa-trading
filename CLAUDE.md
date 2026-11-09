@@ -24,7 +24,7 @@ mesa/agentes/         un módulo por agente: scout, charts, news, sentimiento, e
 mesa/evaluador.py     sigue cada propuesta 48 h ("qué habría pasado") para medir a cada agente
 mesa/ciclo.py         orquesta un ciclo completo
 panel/index.html      panel web (HTML+JS sin dependencias)
-tests/test_mesa.py    32 pruebas (python -m unittest discover -s tests -t .)
+tests/test_mesa.py    35 pruebas (python -m unittest discover -s tests -t .)
 ```
 
 ## Dos carteras (desde 09/11/2026 06:17)
@@ -47,6 +47,14 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
 ## Decisiones de diseño (revisión de trader, 09/11/2026, antes de ver resultados)
 - **Modo observación**: si RIESGO no deja comprar (BTC bajista, pérdida diaria, 4 posiciones), la mesa
   debate igual y guarda la propuesta con `observacion=true`, sin operar. Así se mide a los agentes cada día.
+- **SCOUT temprano** (09/11 08:50): la SCOUT inicial avisaba tras el movimiento (volumen, +2,5 % en 1 h,
+  +5 % en 4 h) y RIESGO lo descartaba por tarde. Ahora `scout.senales`: (1) retroceso a la EMA50 con RSI
+  enfriado y giro a favor (cierre sobre/bajo EMA20, ≤ 2 ATR de la EMA50); (2) ruptura de un rango de 6 h
+  estrecho (≤ 5 ATR) y tranquilo, con volumen ≥ 2× mediana y ≤ 1 ATR del borde. Ambas exigen tendencia.
+  Comparación en 27 días/30 criptos con filtro BTC (sin ajustar nada): pasan los filtros el 84 % de las
+  señales nuevas frente al 38 % de las viejas (~45 candidatas válidas/día). Solo informativo y sin costes
+  ni IA: +0,11R/operación bruto (vieja +0,06R) ≈ empate tras costes → la ventaja tendría que ponerla la IA.
+  Casos reales para pruebas en `tests/datos/` (retroceso/ruptura, largo/corto).
 - **Filtro "demasiado tarde"** (09/11 07:45, tras ver que los 8 primeros debates acababan en PASAR por
   sobreventa/estiramiento, sin mirar resultados de dinero): RIESGO descarta sin IA largos con RSI > 70,
   cortos con RSI < 30 y cualquier candidata a más de 3,5 ATR de su media de 50 velas.

@@ -13,6 +13,15 @@ SIN_FILTRO_TARDE = dict(RSI_MAX_LARGO=101, RSI_MIN_CORTO=-1, ESTIRAMIENTO_MAX_AT
 def sin_filtro_tarde():
     return mock.patch.multiple(config, **SIN_FILTRO_TARDE)
 
+
+def scout_fijo(simbolo):
+    """SCOUT simulado que siempre propone `simbolo` en el lado pedido."""
+    def _buscar(datos, lado="largo"):
+        if simbolo not in datos:
+            return []
+        return [dict(simbolo=simbolo, lado=lado, motivo="prueba", puntos=1, **scout.medir(datos[simbolo]))]
+    return mock.patch("mesa.agentes.scout.buscar", side_effect=_buscar)
+
 H = 900_000  # 15 min en ms
 
 
@@ -38,14 +47,38 @@ class TestIndicadoresYCharts(unittest.TestCase):
         self.assertGreaterEqual((p["entrada"] - p["stop"]) / p["entrada"], config.STOP_MIN_PCT - 1e-9)
 
 
+DATOS = os.path.join(os.path.dirname(__file__), "datos")
+
+
+def real(nombre):
+    with open(os.path.join(DATOS, nombre + ".json")) as f:
+        return json.load(f)
+
+
 class TestScout(unittest.TestCase):
-    def test_detecta_volumen_y_subida(self):
-        v = serie(300, 100, 0.0)
-        for k in range(-4, 0):  # última hora: sube un 4 % con volumen enorme
-            v[k][1] = v[k - 1][4]; v[k][4] = v[k][1] * 1.01; v[k][2] = v[k][4] * 1.001; v[k][5] = 10_000
-        c = scout.buscar({"XUSDT": v, "YUSDT": serie(300)})
-        self.assertEqual([x["simbolo"] for x in c], ["XUSDT"])
-        self.assertIn("volumen", c[0]["motivo"])
+    """Casos reales de Binance (oct-nov 2026) guardados en tests/datos."""
+
+    def test_retroceso_y_ruptura_en_los_dos_sentidos(self):
+        for tipo, texto in (("retroceso", "retroceso a su media"), ("rompe", "rompe un rango")):
+            for lado in ("largo", "corto"):
+                motivos = scout.senales(real(f"{tipo}_{lado}"), lado)
+                self.assertTrue(any(m.startswith(texto) for m in motivos), (tipo, lado, motivos))
+
+    def test_sin_senal(self):
+        v = real("nada_largo")
+        self.assertEqual(scout.senales(v, "largo"), [])
+        self.assertEqual(scout.senales(v, "corto"), [])
+
+    def test_no_se_contradice(self):
+        # una señal de largo no puede ser a la vez señal de corto (exige tendencia en su sentido)
+        self.assertEqual(scout.senales(real("retroceso_largo"), "corto"), [])
+        self.assertEqual(scout.senales(real("retroceso_corto"), "largo"), [])
+
+    def test_buscar_devuelve_candidata_con_lado(self):
+        c = scout.buscar({"AAVEUSDT": real("retroceso_corto")}, "corto")
+        self.assertEqual(len(c), 1)
+        self.assertEqual(c[0]["lado"], "corto")
+        self.assertIn("retroceso", c[0]["motivo"])
 
 
 class TestRiesgo(unittest.TestCase):
@@ -179,7 +212,7 @@ class TestCicloCompleto(unittest.TestCase):
     def test_dos_ciclos(self):
         comprar = dict(decision="COMPRAR", confianza=80, frase="prueba", modo="reglas")
         with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "IA_PROVEEDOR", "ninguna"), \
-             mock.patch.object(jefe, "decidir", return_value=comprar), sin_filtro_tarde():
+             mock.patch.object(jefe, "decidir", return_value=comprar), sin_filtro_tarde(), scout_fijo("XUSDT"):
             alm = AlmacenLocal(d)
             datos = self.datos()
             t = datos["BTCUSDT"][-1][0] + H
@@ -218,7 +251,7 @@ class TestObservacion(unittest.TestCase):
         datos = {"BTCUSDT": btc, "YUSDT": y}
         vender = dict(decision="VENDER", confianza=80, frase="prueba", modo="reglas")
         with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "IA_PROVEEDOR", "ninguna"), \
-             mock.patch.object(jefe, "decidir", return_value=vender), sin_filtro_tarde(), \
+             mock.patch.object(jefe, "decidir", return_value=vender), sin_filtro_tarde(), scout_fijo("YUSDT"), \
              mock.patch("mesa.mercado.financiacion", return_value=0.0001):
             alm = AlmacenLocal(d)
             e = ciclo.ejecutar(alm, datos, ["YUSDT"], btc[-1][0] + H)
@@ -280,19 +313,21 @@ class TestFuturos(unittest.TestCase):
         self.assertTrue(evaluador.acierto("NEWS", dict(resultado="GANA", lado="corto", news=dict(puntuacion=-1))))
         self.assertTrue(evaluador.acierto("JEFE", dict(resultado="GANA", jefe=dict(decision="VENDER"))))
 
-    def test_scout_corto(self):
-        v = serie(300, 100, 0.0)
-        for k in range(-4, 0):
-            v[k][1] = v[k - 1][4]; v[k][4] = v[k][1] * 0.99; v[k][3] = v[k][4] * 0.999; v[k][5] = 10_000
-        self.assertEqual([c["simbolo"] for c in scout.buscar({"XUSDT": v}, "corto")], ["XUSDT"])
-        self.assertEqual(scout.buscar({"XUSDT": v}, "largo"), [])
+    def test_scout_corto_detecta_temprano(self):
+        v = real("retroceso_corto")
+        c = scout.buscar({"XUSDT": v}, "corto")
+        plan = charts.plan(v, "corto")
+        ok, mot = riesgo.prefiltro(dict(posiciones={}, enfriamiento={}), "XUSDT", plan, 0)
+        self.assertEqual(len(c), 1)
+        self.assertNotIn("demasiado tarde", mot)  # la señal temprana no llega tarde
 
 
 class TestRobustez(unittest.TestCase):
     def test_fallo_en_un_debate_no_para_el_ciclo(self):
         datos = TestCicloCompleto().datos()
         with tempfile.TemporaryDirectory() as d, mock.patch.object(config, "IA_PROVEEDOR", "ninguna"), \
-             mock.patch("mesa.agentes.news.analizar", side_effect=RuntimeError("caída de prueba")), sin_filtro_tarde():
+             mock.patch("mesa.agentes.news.analizar", side_effect=RuntimeError("caída de prueba")), sin_filtro_tarde(), \
+             scout_fijo("XUSDT"):
             alm = AlmacenLocal(d)
             e = ciclo.ejecutar(alm, datos, ["XUSDT"], datos["BTCUSDT"][-1][0] + H)
             agentes = [c["agente"] for c in alm.tabla("chat")]

@@ -226,7 +226,7 @@ dialog.ayuda::backdrop{background:rgba(17,24,39,.35)}
     </section>
 
     <section class="tarjeta" aria-label="Cadena de agentes">
-      <div class="tit"><h2>CADENA DE AGENTES</h2><span class="nota">busca → planifica → investiga → duda → filtra → decide → opera</span><span class="nota der" id="cadena-nota"></span></div>
+      <div class="tit"><h2>CADENA DE AGENTES</h2><span class="nota">detecta → planifica → investiga → duda → filtra → decide → opera</span><span class="nota der" id="cadena-nota"></span></div>
       <div class="cadena" id="cadena"></div>
       <div class="raiz" id="raiz"></div>
     </section>
@@ -310,7 +310,7 @@ dialog.ayuda::backdrop{background:rgba(17,24,39,.35)}
     <h3>Cómo opera</h3>
     <ul>
       <li>Mira el mercado <b>cada 15 minutos</b>, con velas de 15 minutos.</li>
-      <li>Busca <b>subidas con fuerza</b> (volumen raro o un buen arreón) en criptos que ya están en tendencia alcista. Con BTC bajista, en futuros busca lo contrario: caídas fuertes en criptos en tendencia bajista, para ir en corto.</li>
+      <li>Busca <b>entradas tempranas a favor de la tendencia</b>, sin perseguir lo que ya se ha movido: un <b>retroceso</b> hasta su precio medio que vuelve a girar a favor, o la <b>ruptura de un rango</b> tranquilo de 6 horas con volumen. Con BTC alcista busca subidas; con BTC bajista, en futuros, busca lo mismo pero a la baja para ir en corto.</li>
       <li>Cada operación tiene un <b>stop</b> de entre el 1,2 % y el 7 % y un <b>objetivo</b> de entre el 4 % y el 10 %. Si en 48 horas no ha tocado ninguno de los dos, cierra.</li>
       <li>Hace <b>pocas operaciones</b>: como mucho unas pocas al día. En spot, ninguna si BTC está bajista.</li>
       <li>Descarta sin debatir lo que llega <b>demasiado tarde</b>: subidas ya en sobrecompra o caídas ya en sobreventa.</li>
@@ -330,7 +330,7 @@ dialog.ayuda::backdrop{background:rgba(17,24,39,.35)}
     <p>La unidad de riesgo: lo que se pierde si salta el stop (el 1 % del capital, unos 10 USDT). +2R es ganar el doble de lo arriesgado; −1R, perder lo previsto.</p>
     <h3>Quién es quién</h3>
     <dl>
-      <dt>SCOUT</dt><dd>Revisa las 30 criptos con más volumen y propone las que se mueven con fuerza.</dd>
+      <dt>SCOUT</dt><dd>Revisa las 30 criptos con más volumen y propone entradas tempranas: retrocesos a su media y rupturas de rango.</dd>
       <dt>CHARTS</dt><dd>Fija la entrada, el stop y el objetivo, ya descontadas las comisiones.</dd>
       <dt>NEWS</dt><dd>Busca noticias recientes que expliquen el movimiento.</dd>
       <dt>SENTIMIENTO</dt><dd>Lee lo que se dice en X y avisa si huele a euforia o a inflado.</dd>
