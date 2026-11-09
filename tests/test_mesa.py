@@ -152,6 +152,14 @@ class TestEjecucion(unittest.TestCase):
 
 
 class TestEvaluador(unittest.TestCase):
+    def test_r_neto(self):
+        # entrada 100, stop 98 (riesgo 2): costes 0,3 % de 100 = 0,3 -> 0,15R
+        p = dict(entrada=100, stop=98, r=2.0, resultado="GANA")
+        self.assertAlmostEqual(evaluador.r_neto(p), 1.85)
+        self.assertIsNone(evaluador.r_neto(dict(entrada=100, stop=98, r=None, resultado=None)))
+        res = evaluador.resumen([p, dict(entrada=100, stop=102, r=-1.0, resultado="PIERDE", lado="corto")])
+        self.assertEqual(res["R"], dict(n=2, bruto=0.5, neto=0.35))
+
     def test_resultados(self):
         p = dict(t_ms=0, entrada=100, stop=95, objetivo=110)
         self.assertEqual(evaluador.evaluar(p, [[0, 100, 111, 99, 110, 1]])["resultado"], "GANA")

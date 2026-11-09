@@ -42,7 +42,7 @@ PRECIO_POST_X = 0.005            # x_search se cobra por post devuelto
 POSTS_X_SUPUESTOS = 10           # si la respuesta no dice cuántos, suponemos 10
 
 # --- Presupuesto de IA ---
-PRESUPUESTO_IA_USD = float(os.getenv("PRESUPUESTO_IA_USD", "5.0"))  # total de la prueba
+PRESUPUESTO_IA_USD = float(os.getenv("PRESUPUESTO_IA_USD", "9.0"))  # total de la prueba
 MAX_DEBATES_DIA = int(os.getenv("MAX_DEBATES_DIA", "8"))           # candidatas que pasan a la IA por día
 MAX_DEBATES_CICLO = 2                                               # por ciclo de 15 min
 # Reinicios del contador de debates de un día, autorizados por Curti. Solo el contador: el gasto en $ se mantiene.

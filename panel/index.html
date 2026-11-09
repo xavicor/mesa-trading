@@ -485,7 +485,7 @@ dialog.ayuda::backdrop{background:rgba(15,23,42,.45)}
 <script>
 const SUPABASE_URL = "https://kjnsxmhjupvywhxmcutt.supabase.co";
 const SUPABASE_CLAVE_PUBLICA = "sb_publishable_wtKjgj0HYoCEya6s9f18gQ_25rTmCbr";
-const SALDO_INICIAL = 1000, DIAS_PRUEBA = 7, PERDIDA_DIA_MAX = 3, MAX_POS = 4, DEBATES_DIA = 8, PRESUPUESTO_IA = 5;
+const SALDO_INICIAL = 1000, DIAS_PRUEBA = 7, PERDIDA_DIA_MAX = 3, MAX_POS = 4, DEBATES_DIA = 8, PRESUPUESTO_IA = 9, COSTE_IDA_VUELTA = 0.003;
 const AGENTES = ["SCOUT","CHARTS","NEWS","SENTIMIENTO","ESCÉPTICO","RIESGO","JEFE","EJECUCIÓN"];
 // [color fuerte, fondo pastel, borde]
 const COL = {SCOUT:["#0891b2","#ecfeff","#a5f3fc"],CHARTS:["#7c3aed","#f5f3ff","#ddd6fe"],NEWS:["#2563eb","#eff6ff","#bfdbfe"],SENTIMIENTO:["#db2777","#fdf2f8","#fbcfe8"],
@@ -895,8 +895,9 @@ function pintarAporte(props) {
   $("aporte").innerHTML = `<table><thead><tr><th>Agente</th><th class="r">Casos</th><th class="r">Acierto</th></tr></thead><tbody>` +
     ["CHARTS","NEWS","SENTIMIENTO","ESCÉPTICO","JEFE"].map(a => { const v = res.map(p => acierto(a, p)).filter(x => x !== null), ok = v.filter(Boolean).length, pc = v.length ? 100 * ok / v.length : null;
       return `<tr><td><b>${a}</b><div class="peq">${desc[a]}</div></td><td class="r mono">${v.length}</td><td class="r mono">${pc == null ? "—" : num(pc, 0) + " %"}${pc == null ? "" : `<div class="barrita"><i style="width:${pc}%"></i></div>`}</td></tr>`; }).join("") +
-    `</tbody></table><p class="peq">${res.length} resueltas · ${pend} en seguimiento.</p>`;
+    `</tbody></table><p class="peq">${res.length} resueltas · ${pend} en seguimiento.${(() => { const t = props.filter(p => rNeto(p) !== null), n = t.map(rNeto); return n.length ? ` R medio de ${n.length} propuestas cerradas: bruto ${signo(t.reduce((a, p) => a + Number(p.r), 0) / n.length, 2, "R")}, <b>neto ${signo(n.reduce((a, x) => a + x, 0) / n.length, 2, "R")}</b> (tras 0,3 % de costes de ida y vuelta).` : ""; })()}</p>`;
 }
+const rNeto = p => { const e = Number(p.entrada), s = Number(p.stop), rg = Math.abs(e - s); return p.r == null || !rg || p.resultado === "NULA" ? null : Number(p.r) - COSTE_IDA_VUELTA * e / rg; };
 function pintarPropuestas(props) {
   if (!props.length) { $("propuestas").innerHTML = `<div class="vacio">Ninguna candidata ha llegado aún a debate.</div>`; return; }
   const nota = x => x == null ? "—" : `<span class="${clase(x)}">${x > 0 ? "+" : ""}${x}</span>`;
@@ -905,7 +906,7 @@ function pintarPropuestas(props) {
       <td class="r mono">${num(p.rr)}</td><td class="r mono">${nota(p.news?.puntuacion)}</td><td class="r mono">${nota(p.sentimiento?.puntuacion)}</td><td>${esc(p.esceptico?.veredicto || "—")}</td>
       <td title="${esc(p.jefe?.frase)}">${esc(p.jefe?.decision === "VENDER" ? "VENDER (corto)" : p.jefe?.decision || "—")}</td>
       <td>${p.ejecutada ? '<span class="e si">sí</span>' : p.observacion ? '<span class="e obs">observada</span>' : '<span class="e">no</span>'}</td>
-      <td>${p.resultado ? `<span class="e ${p.resultado === "GANA" ? "si" : p.resultado === "PIERDE" ? "no" : ""}">${p.resultado === "GANA" ? "ganaba" : p.resultado === "PIERDE" ? "perdía" : "neutra"} ${signo(p.r, 1, "R")}</span>` : '<span class="peq">en seguimiento</span>'}</td></tr>`).join("") + `</tbody></table>`;
+      <td>${p.resultado ? `<span class="e ${p.resultado === "GANA" ? "si" : p.resultado === "PIERDE" ? "no" : ""}">${p.resultado === "GANA" ? "ganaba" : p.resultado === "PIERDE" ? "perdía" : "neutra"} ${signo(p.r, 1, "R")}</span><div class="peq">neto ${signo(rNeto(p), 2, "R")}</div>` : '<span class="peq">en seguimiento</span>'}</td></tr>`).join("") + `</tbody></table>`;
 }
 
 /* ---------- chat completo ---------- */
@@ -945,7 +946,7 @@ async function refrescar() {
       q("estado?id=eq.1&select=*").then(r => r[0]),
       q("agentes?select=*&order=orden"),
       q("operaciones?select=*&order=id.desc&limit=300"),
-      q("propuestas?select=id,t,simbolo,lado,rr,motivo_scout,news,sentimiento,esceptico,jefe,ejecutada,observacion,resultado,r&order=id.desc&limit=300"),
+      q("propuestas?select=id,t,simbolo,lado,entrada,stop,rr,motivo_scout,news,sentimiento,esceptico,jefe,ejecutada,observacion,resultado,r&order=id.desc&limit=300"),
       q("curva?select=t,valor,btc,futuros&order=t.asc&limit=5000"),
       q(`chat?select=t,agente,mensaje,simbolo&t=gte.${desde.toISOString()}&order=id.desc&limit=3000`),
     ]);

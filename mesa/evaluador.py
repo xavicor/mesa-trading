@@ -30,6 +30,20 @@ def evaluar(prop, velas):
     return None
 
 
+def coste_r(prop):
+    """Costes de ida y vuelta (spot: comisión + deslizamiento, ambos lados) en múltiplos del riesgo."""
+    e, st = float(prop["entrada"]), float(prop["stop"])
+    riesgo = abs(e - st)
+    return 0.0 if riesgo <= 0 else 2 * (config.COMISION + config.DESLIZAMIENTO) * e / riesgo
+
+
+def r_neto(prop):
+    """R después de costes (solo medición; el evaluador sigue guardando el R bruto)."""
+    if prop.get("r") is None or prop.get("resultado") in (None, "NULA"):
+        return None
+    return round(float(prop["r"]) - coste_r(prop), 2)
+
+
 def acierto(agente, prop):
     """¿Acertó el agente en esta propuesta ya cerrada? True/False/None (no opinó)."""
     gana = prop["resultado"] == "GANA"
@@ -60,4 +74,8 @@ def resumen(propuestas):
         votos = [v for v in votos if v is not None]
         out[a] = dict(opiniones=len(votos), aciertos=sum(votos),
                       pct=round(100 * sum(votos) / len(votos), 1) if votos else None)
+    netos = [r_neto(p) for p in propuestas if r_neto(p) is not None]
+    out["R"] = dict(n=len(netos),
+                    bruto=round(sum(float(p["r"]) for p in propuestas if r_neto(p) is not None) / len(netos), 2) if netos else None,
+                    neto=round(sum(netos) / len(netos), 2) if netos else None)
     return out
