@@ -218,8 +218,8 @@ def ciclo(estado, datos, t, univ30, velas4=None, velas15=None, tasas=None, vol_3
     est = estado.get("donchian10")
     if est is None:
         est = estado["donchian10"] = nuevo(t, btc_px)
-    if not est["univ"]:
-        renovar_universo(est, t, univ30, vol_30d)
+    if not est["univ"]:   # cuenta los 7 días desde el último cierre de 4 h, como el laboratorio
+        renovar_universo(est, t - t % TF, univ30, vol_30d)
 
     def d15():
         out = {}
