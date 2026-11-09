@@ -7,6 +7,8 @@ from mesa.agentes import charts, ejecucion, esceptico, jefe, riesgo, scout
 from mesa.almacen import AlmacenLocal
 from mesa import ciclo
 
+config.DONCHIAN10_ACTIVO = False  # la cartera aparte tiene sus pruebas (test_donchian.py) y usaría la red
+
 SIN_FILTRO_TARDE = dict(RSI_MAX_LARGO=101, RSI_MIN_CORTO=-1, ESTIRAMIENTO_MAX_ATR=1e9)
 
 

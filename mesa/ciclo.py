@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 from zoneinfo import ZoneInfo
 
-from . import avisos, config, evaluador, mercado
+from . import avisos, config, donchian, evaluador, mercado
 from .agentes import AGENTES, charts, ejecucion, esceptico, jefe, news, riesgo, scout, sentimiento
 from .almacen import abrir, iso
 from .ia import IA
@@ -212,6 +212,7 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
     estado["precios_pos"] = {s: precios.get(s) for s in estado["posiciones"]}
     estado["modo_ia"] = config.IA_PROVEEDOR if ia.disponible() else "reglas"
     estado["btc_valor"] = punto["btc"]
+    _donchian10(estado, datos, t, univ)
     _avisar(alm, mesa, estado, t)
     alm.anadir("chat", mesa.chat)
     alm.actualizar_agentes(mesa.filas_agentes())
@@ -299,6 +300,20 @@ def _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, o
             if pid is not None:
                 alm.actualizar_propuesta(pid, dict(ejecutada=True))
     return 1
+
+
+def _donchian10(estado, datos, t, univ):
+    """Cartera aparte donchian10 (sin IA). No habla en el chat de la mesa ni toca sus carteras.
+    Un fallo aquí se apunta y la mesa sigue."""
+    if not config.DONCHIAN10_ACTIVO:
+        return
+    try:
+        donchian.ciclo(estado, datos, t, univ)
+        estado.get("donchian10", {}).pop("error", None)
+    except Exception as e:
+        print(f"donchian10: error (la mesa sigue): {e}")
+        if "donchian10" in estado:
+            estado["donchian10"]["error"] = f"{iso(t)[:16]} {str(e)[:160]}"
 
 
 def _avisar(alm, mesa, estado, t):

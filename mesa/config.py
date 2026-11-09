@@ -92,5 +92,8 @@ ESPERA_TRAS_ESPERAR_H = 1
 MAX_HORAS_POSICION = 48      # salida por tiempo
 BREAKEVEN_R = 1.0            # al ganar 1R, el stop sube a precio de entrada
 
+# --- Cartera aparte donchian10 (sin IA, hacia delante desde el 10/11/2026; reglas fijas en mesa/donchian.py) ---
+DONCHIAN10_ACTIVO = os.getenv("DONCHIAN10_ACTIVO", "1") != "0"
+
 # --- Evaluación de propuestas (para medir a cada agente) ---
 HORIZONTE_EVAL_H = 48

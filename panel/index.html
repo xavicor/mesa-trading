@@ -261,6 +261,15 @@ details.chat-caja summary::-webkit-details-marker{display:none}
 .msg .l1{font-size:11.5px;color:var(--tinta-3)} .msg .l1 b{color:var(--tinta);margin-right:6px}
 .msg p{margin:2px 0 0;font-size:12.5px}
 .sep{text-align:center;font:500 10.5px/1 "JetBrains Mono",monospace;color:var(--tinta-3);margin:6px 0}
+.d10 a{color:var(--azul);font-weight:600}
+.d10-txt{margin:0 0 12px;color:var(--tinta-2);font-size:12.5px;max-width:860px}
+.d10-grid{display:grid;grid-template-columns:260px 1fr;gap:22px;align-items:start}
+#d10-svg{width:100%;height:170px;display:block}
+.d10-ley{display:flex;gap:16px;font-size:12px;font-weight:600;color:var(--tinta-2);margin-top:4px;flex-wrap:wrap}
+.d10-ley i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.d10-sub{margin:16px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+@media (max-width:760px){.d10-grid{grid-template-columns:1fr;gap:10px}}
 .pie{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--tinta-3);padding:0 6px}
 
 /* ayuda */
@@ -405,6 +414,19 @@ dialog.ayuda::backdrop{background:rgba(15,23,42,.45)}
     </div>
 
     <div class="recap" id="recap"></div>
+  </section>
+
+  <section class="caja bloque d10" id="d10" aria-label="Cartera aparte donchian10">
+    <h2>Cartera aparte · donchian10 <span>sin IA · reglas fijas · <a href="laboratorio.html">ver laboratorio</a></span></h2>
+    <p class="d10-txt">Sigue la tendencia en velas de 4 h: entra cuando una de las 10 criptos con más volumen rompe su máximo (o mínimo) de 20 días a favor de BTC; el stop sigue al precio a 3 ATR y sale como mucho a los 20 días. Es lo único que aprobó el laboratorio (tramo virgen, en futuros). Aquí se comprueba <b>hacia delante</b>, sin tocar nada.</p>
+    <div class="d10-grid">
+      <div><div class="valores" id="d10-valores"></div><div class="peq" id="d10-estado"></div></div>
+      <div><div id="d10-graf"><svg id="d10-svg" role="img" aria-label="donchian10 frente a mantener BTC"></svg></div>
+        <div class="d10-ley"><span><i style="background:var(--spot)"></i>Spot</span><span><i style="background:var(--fut)"></i>Futuros x5</span><span><i style="background:var(--btc)"></i>Mantener BTC</span></div></div>
+    </div>
+    <div class="eti d10-sub">posiciones abiertas</div><div id="d10-pos"></div>
+    <div class="eti d10-sub">últimas decisiones (cada 4 h)</div><div id="d10-dec"></div>
+    <div class="eti d10-sub">operaciones cerradas</div><div id="d10-ops"></div>
   </section>
 
   <section class="caja registro" aria-label="Registro de órdenes">
@@ -679,7 +701,7 @@ function cables() {
   svg.innerHTML = html;
 }
 function resaltar(m, a) { cableActivo = {m, a}; cables(); }
-window.addEventListener("resize", () => { cables(); pintarGrafica(); if (cache.recap) pintarRecap(); });
+window.addEventListener("resize", () => { cables(); pintarGrafica(); if (cache.recap) pintarRecap(); if (cache.estado) pintarD10(cache.estado); });
 
 /* ---------- burbuja y núcleo ---------- */
 function pintarCentro(evHoy, e) {
@@ -939,6 +961,62 @@ $("cerrar-ayuda").onclick = () => dlg.close();
 dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
 
 /* ---------- refresco ---------- */
+function pintarD10(e) {
+  const d = e.donchian10;
+  if (!d) { $("d10").hidden = true; return; }
+  $("d10").hidden = false;
+  const cv = (d.curva || []).map(x => ({t: x[0], s: x[1], f: x[2], b: x[3]}));
+  const dd = k => { let pico = null, m = 0; for (const x of cv) { pico = Math.max(pico ?? x[k], x[k]); m = Math.max(m, 1 - x[k] / pico); } return m * 100; };
+  const fila = (nom, v, k, col) => `<div><span style="color:${col};font-weight:700;font-family:Inter;font-size:12.5px">${nom}</span><b class="${clase(v - SALDO_INICIAL)}">${dolar(v - SALDO_INICIAL)}</b></div><div style="margin-top:-4px"><span>${num(v)} USDT · ${signo((v / SALDO_INICIAL - 1) * 100)}</span><span>caída ${num(dd(k), 1)} %</span></div>`;
+  const vs = d.valor_spot ?? SALDO_INICIAL, vf = d.valor_futuros ?? SALDO_INICIAL, vb = d.btc_valor ?? SALDO_INICIAL, dif = (vs + vf) - 2 * vb;
+  $("d10-valores").innerHTML = fila("Spot", vs, "s", "var(--spot)") + fila("Futuros x5", vf, "f", "var(--fut)") + fila("Mantener BTC", vb, "b", "var(--btc)") +
+    `<span class="pastilla ${dif > 0.005 ? "" : dif < -0.005 ? "neg" : "neu"}">${dolar(dif, 0)} frente a BTC (las dos carteras)</span>`;
+  const dias = Math.max(0, (Date.now() - d.inicio_ms) / 864e5), ult = (d.decisiones || []).at(-1);
+  $("d10-estado").innerHTML = `Desde ${hora(d.inicio_ms)} (${dias < 1 ? "hoy" : `día ${Math.floor(dias) + 1}`}). ` +
+    `BTC ${d.lado ? (d.lado === "largo" ? "sobre su media de 50 días → busca <b>largos</b>" : "bajo su media de 50 días → busca <b>cortos</b> (solo futuros)") : "— (aún sin decidir)"}.` +
+    `<div class="chips" style="margin-top:6px">${(d.univ || []).map(s => `<span class="e">${cripto(s)}</span>`).join("")}</div>` +
+    (d.error ? `<div class="down" style="margin-top:6px">Último error: ${esc(d.error)}</div>` : "");
+  // gráfica
+  const svg = $("d10-svg"), W = svg.clientWidth || 600, H = 170, m = {l:44, r:12, t:10, b:22};
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  if (cv.length < 2) svg.innerHTML = `<text x="${m.l}" y="50" fill="#94a3b8" font-size="12.5" font-family="Inter">La línea aparece a partir de la segunda hora.</text>`;
+  else {
+    const xs = cv.map(p => p.t), vals = cv.flatMap(p => [p.s, p.f, p.b, SALDO_INICIAL]);
+    let lo = Math.min(...vals), hi = Math.max(...vals); const pad = Math.max((hi - lo) * .15, SALDO_INICIAL * .004); lo -= pad; hi += pad;
+    const X = t => m.l + (t - xs[0]) / (xs.at(-1) - xs[0] || 1) * (W - m.l - m.r), Y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+    let g = "";
+    for (let i = 0; i <= 3; i++) { const v = lo + (hi - lo) * i / 3; g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#f1f3f7"/><text x="${m.l - 6}" y="${Y(v) + 4}" fill="#94a3b8" font-size="10" text-anchor="end" font-family="JetBrains Mono">${num(v, 0)}</text>`; }
+    const n = Math.min(W < 520 ? 3 : 5, cv.length); for (let i = 0; i < n; i++) { const t = xs[0] + (xs.at(-1) - xs[0]) * i / (n - 1 || 1); g += `<text x="${X(t)}" y="${H - 5}" fill="#94a3b8" font-size="10" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}" font-family="Inter">${new Date(t).toLocaleDateString("es-ES", {day:"numeric", month:"short"})}${W < 520 ? "" : " " + hm(t)}</text>`; }
+    const ruta = k => cv.map((p, i) => `${i ? "L" : "M"}${X(xs[i]).toFixed(1)},${Y(p[k]).toFixed(1)}`).join("");
+    const u = cv.at(-1), pt = (k, c) => `<circle cx="${X(xs.at(-1))}" cy="${Y(u[k])}" r="3.5" fill="#fff" stroke="${c}" stroke-width="2"/>`;
+    svg.innerHTML = g + `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(SALDO_INICIAL)}" y2="${Y(SALDO_INICIAL)}" stroke="#cbd5e1" stroke-dasharray="3 4"/>` +
+      `<path d="${ruta("b")}" fill="none" stroke="#2a78d6" stroke-width="2"/><path d="${ruta("f")}" fill="none" stroke="#eb6834" stroke-width="2"/><path d="${ruta("s")}" fill="none" stroke="#1baf7a" stroke-width="2.4"/>` +
+      pt("b", "#2a78d6") + pt("f", "#eb6834") + pt("s", "#1baf7a");
+  }
+  // posiciones
+  const pos = [];
+  for (const c of ["spot", "futuros"]) for (const [s, p] of Object.entries((d[c] || {}).pos || {})) pos.push({c, s, p});
+  const u = d.ultimo || {};
+  $("d10-pos").innerHTML = !pos.length ? `<div class="vacio">Ninguna. Espera una ruptura de 20 días a favor de BTC.</div>` :
+    `<div class="scroll"><table><thead><tr><th>Cripto</th><th>Cartera</th><th>Abierta</th><th class="r">Entrada</th><th class="r">Ahora</th><th class="r">Stop (sigue al precio)</th><th class="r">Resultado</th><th class="r">Sale como tarde</th></tr></thead><tbody>` +
+    pos.map(({c, s, p}) => { const a = u[s] ?? p.entrada, k = p.k;
+      const r = c === "spot" ? p.cantidad * a - p.coste : k * p.cantidad * (a - p.entrada) - (p.financiacion || 0) - (p.comision || 0);
+      return `<tr><td><b>${cripto(s)}</b> <span class="e ${k < 0 ? "no" : "si"}">${k < 0 ? "corto" : "largo"}</span></td><td>${c === "spot" ? "Spot" : "Futuros x5"}</td><td>${hora(p.t)}</td>
+        <td class="r mono">${precio(p.entrada)}</td><td class="r mono">${precio(a)}</td><td class="r mono">${precio(p.stop)}${k * (p.stop - p.entrada) >= 0 ? '<div class="peq">sin riesgo</div>' : ""}</td>
+        <td class="r mono ${clase(r)}">${signo(r, 2, "")} <span class="peq">${signo(r / p.riesgo_usd, 2, "R")}</span></td><td class="r">${hora(p.t + 20 * 864e5)}</td></tr>`; }).join("") + `</tbody></table></div>`;
+  // decisiones
+  const dec = (d.decisiones || []).slice(-6).reverse();
+  $("d10-dec").innerHTML = !dec.length ? `<div class="vacio">Primera decisión al cerrar la siguiente vela de 4 h (00, 04, 08, 12, 16 y 20 h UTC).</div>` :
+    `<div class="scroll"><table><thead><tr><th>Cierre de vela</th><th>BTC</th><th>Rupturas</th><th>Entradas</th></tr></thead><tbody>` +
+    dec.map(x => `<tr><td>${hora(x.t)}</td><td>${x.lado === "largo" ? "alcista → largos" : x.lado === "corto" ? "bajista → cortos" : "—"}</td><td>${x.senales.length ? x.senales.map(cripto).join(", ") : '<span class="peq">ninguna</span>'}</td><td>${x.entradas.length ? x.entradas.map(esc).join(", ") : '<span class="peq">—</span>'}</td></tr>`).join("") + `</tbody></table></div>`;
+  // operaciones
+  const ops = (d.ops || []).slice().reverse();
+  const tot = c => { const o = ops.filter(x => x.cartera === c); return o.length ? `${c === "spot" ? "Spot" : "Futuros"}: ${o.length} ops, ${num(100 * o.filter(x => x.resultado > 0).length / o.length, 0)} % ganadoras, ${signo(o.reduce((a, x) => a + x.r, 0) / o.length, 2, "R")} de media` : ""; };
+  $("d10-ops").innerHTML = !ops.length ? `<div class="vacio">Aún no se ha cerrado ninguna. Las operaciones de tendencia duran días.</div>` :
+    `<div class="peq" style="margin-bottom:4px">${[tot("spot"), tot("futuros")].filter(Boolean).join(" · ")}</div><div class="scroll"><table><thead><tr><th>Cripto</th><th>Cartera</th><th>Abierta</th><th>Cerrada</th><th class="r">Entrada</th><th class="r">Salida</th><th class="r">Resultado</th><th class="r">R</th><th>Motivo</th></tr></thead><tbody>` +
+    ops.map(o => `<tr><td><b>${cripto(o.simbolo)}</b> <span class="e ${o.lado === "corto" ? "no" : "si"}">${o.lado}</span></td><td>${o.cartera === "spot" ? "Spot" : "Futuros x5"}</td><td>${hora(o.entrada_t)}</td><td>${hora(o.salida_t)}</td>
+      <td class="r mono">${precio(o.entrada)}</td><td class="r mono">${precio(o.salida)}</td><td class="r mono ${clase(o.resultado)}">${signo(o.resultado, 2, "")}</td><td class="r mono ${clase(o.r)}">${signo(o.r, 2, "")}</td><td>${esc(o.motivo)}</td></tr>`).join("") + `</tbody></table></div>`;
+}
 async function refrescar() {
   try {
     const desde = new Date(Date.now() - 864e5);
@@ -958,7 +1036,7 @@ async function refrescar() {
     cache = {...cache, estado: e, hoy, agentes, evHoy, ev24, chat24};
     pintarCabecera(e, evHoy); pintarDia(); pintarAgentes(agentes, hoy); pintarCentro(evHoy, e); pintarPuerta(evHoy, e);
     pintarGrafica(); pintarValores(); pintarCubos(evHoy); pintarRegistro();
-    pintarReparto(e); pintarRiesgo(ops); pintarPosiciones(e); pintarAporte(props); pintarOperaciones(ops); pintarPropuestas(props);
+    pintarReparto(e); pintarRiesgo(ops); pintarPosiciones(e); pintarAporte(props); pintarOperaciones(ops); pintarPropuestas(props); pintarD10(e);
     if (cache.recap) pintarRecap();
     if (cambian) cargarMercados(); else pintarMercados();
     await cargarChat(false);
