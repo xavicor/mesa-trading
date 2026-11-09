@@ -229,6 +229,7 @@ th{text-align:left;font-weight:600;color:var(--tinta-3);font-size:11px;padding:6
 td{padding:8px;border-bottom:1px solid #f1f3f7;vertical-align:top}
 .r{text-align:right}
 .scroll{overflow:auto;max-height:380px}
+.scroll thead th{position:sticky;top:0;z-index:1;background:var(--hoja);box-shadow:inset 0 -1px 0 var(--linea)}
 .scroll table{min-width:720px}
 #posiciones .scroll table{min-width:520px}
 .vacio{color:var(--tinta-3);padding:16px 4px;font-size:12.5px}
@@ -474,7 +475,7 @@ dialog.ayuda::backdrop{background:rgba(15,23,42,.45)}
 <script>
 const SUPABASE_URL = "https://kjnsxmhjupvywhxmcutt.supabase.co";
 const SUPABASE_CLAVE_PUBLICA = "sb_publishable_wtKjgj0HYoCEya6s9f18gQ_25rTmCbr";
-const SALDO_INICIAL = 1000, DIAS_PRUEBA = 7, PERDIDA_DIA_MAX = 3, MAX_POS = 4, DEBATES_DIA = 8;
+const SALDO_INICIAL = 1000, DIAS_PRUEBA = 7, PERDIDA_DIA_MAX = 3, MAX_POS = 4, DEBATES_DIA = 8, PRESUPUESTO_IA = 5;
 const AGENTES = ["SCOUT","CHARTS","NEWS","SENTIMIENTO","ESCÉPTICO","RIESGO","JEFE","EJECUCIÓN"];
 // [color fuerte, fondo pastel, borde]
 const COL = {SCOUT:["#0891b2","#ecfeff","#a5f3fc"],CHARTS:["#7c3aed","#f5f3ff","#ddd6fe"],NEWS:["#2563eb","#eff6ff","#bfdbfe"],SENTIMIENTO:["#db2777","#fdf2f8","#fbcfe8"],
@@ -697,9 +698,10 @@ function pintarPuerta(evHoy, e) {
   const vd = e.valor_inicio_dia ? (e.valor / e.valor_inicio_dia - 1) * 100 : 0, perd = Math.max(0, -vd);
   const nPos = Object.keys(e.posiciones || {}).length + (Array.isArray(e.futuros?.posiciones) ? e.futuros.posiciones.length : Object.keys(e.futuros?.posiciones || {}).length);
   const deb = Object.values(e.gasto_ia?.debates_dia || {}).at(-1) ?? 0;
+  const gasto = e.gasto_ia?.total_usd || 0;
   const lim = (n, v, max, txt) => `<div class="lim">${n}<div class="barra"><i style="width:${Math.min(100, v / max * 100)}%"></i></div><b>${txt}</b></div>`;
   $("limites").innerHTML = lim("pérdida del día", perd, PERDIDA_DIA_MAX, `${num(perd, 1)} % / ${PERDIDA_DIA_MAX} %`) + lim("posiciones", nPos, MAX_POS, `${nPos} / ${MAX_POS}`) +
-    lim("debates IA", deb, DEBATES_DIA, `${deb} / ${DEBATES_DIA}`) + `<div class="lim">BTC <b style="color:${e.mercado_ok ? "var(--verde)" : "var(--rojo)"}">${e.mercado_ok ? "alcista" : "bajista"}</b></div>`;
+    lim("debates IA", deb, DEBATES_DIA, `${deb} / ${DEBATES_DIA}`) + lim("gasto Grok", gasto, PRESUPUESTO_IA, `${num(gasto, 2)} $ / ${PRESUPUESTO_IA} $`) + `<div class="lim">BTC <b style="color:${e.mercado_ok ? "var(--verde)" : "var(--rojo)"}">${e.mercado_ok ? "alcista" : "bajista"}</b></div>`;
 }
 
 /* ---------- resultado ---------- */
