@@ -8,7 +8,8 @@ Propietario: Curti. Todo en español (código, mensajes, documentación).
 - **GitHub Actions** (`.github/workflows/mesa.yml`) ejecuta `python -m mesa.ciclo` a los minutos 2, 17, 32 y 47 de cada hora.
 - **Supabase** (proyecto `mesa-trading`, `https://kjnsxmhjupvywhxmcutt.supabase.co`, org "App Taller") guarda todo.
   Esquema en `supabase/esquema.sql`. Lectura pública (clave *publishable*), escritura solo con la clave secreta.
-- **Vercel** sirve el panel estático `panel/index.html` (cuenta `curti`). Lee Supabase directamente cada 30 s.
+- **Vercel** sirve el panel estático `panel/index.html` (cuenta `curti`, proyecto `mesa-trading`):
+  **https://mesa-trading-six.vercel.app** (cada push a `main` lo redespliega). Lee Supabase cada 30 s.
 - **IA**: xAI/Grok (Responses API, herramientas `web_search` y `x_search`). Sin clave o sin presupuesto → "modo reglas".
 - Datos de mercado: Binance `data-api.binance.vision` (api.binance.com da 451). Sin cuenta ni claves de exchange.
 
@@ -39,6 +40,14 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
 - Tamaño: arriesga el 1 % del capital hasta el stop, con tope del 25 % del capital por moneda.
 - La IA reintenta ante saturación (429/5xx) y cae al modelo de reserva `grok-4.20-0309-non-reasoning`;
   si aun así falla, el agente decide por reglas y lo dice en el chat.
+
+## Panel (diseño)
+- Protagonista: la mesa ovalada en SVG con los 8 asientos (JEFE preside, ESCÉPTICO enfrente). Luz de estado
+  por asiento, onda en quien habló en la última reunión, bocadillo al pasar el ratón, clic = filtra el chat.
+- Paleta: noche `#0c1626`, paño `#132036`, latón `#c98500` (la mesa), azul `#3987e5` (BTC); validada con el
+  validador de dataviz (modo oscuro). Tipografía IBM Plex Sans / Plex Sans Condensed (cifras tabulares).
+- Gráfica: mesa y BTC en el mismo eje (base 1.000), cruceta + tooltip, rangos 24 h / 3 días / todo.
+- Móvil (<640 px): mesa con letras grandes, sin textos de estado bajo los asientos.
 
 ## Límites conocidos
 - GitHub Actions en repo privado: ~2.000 min/mes gratis; este bot gasta ~3.000/mes. Vale para la semana de
