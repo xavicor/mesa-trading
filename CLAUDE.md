@@ -23,6 +23,7 @@ mesa/ia.py            cliente xAI/Anthropic + control de gasto (para en PRESUPUE
 mesa/agentes/         un módulo por agente: scout, charts, news, sentimiento, esceptico, riesgo, jefe, ejecucion
 mesa/evaluador.py     sigue cada propuesta 48 h ("qué habría pasado") para medir a cada agente
 mesa/ciclo.py         orquesta un ciclo completo
+mesa/avisos.py        WhatsApp por CallMeBot: cada compra/venta y resumen diario (≥ 23:00 Madrid)
 panel/index.html      panel web (HTML+JS sin dependencias)
 tests/test_mesa.py    35 pruebas (python -m unittest discover -s tests -t .)
 ```
@@ -92,7 +93,8 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   Haría falta un servidor en Europa, clave de Binance solo de trading (sin retiradas) y con IP fija autorizada.
 
 ## Secretos (GitHub → Settings → Secrets → Actions)
-`SUPABASE_SECRET_KEY`, `XAI_API_KEY`. Nunca en el código. La clave *publishable* de Supabase sí va en el panel (es pública).
+`SUPABASE_SECRET_KEY`, `XAI_API_KEY`, `CALLMEBOT_TELEFONO` (+34…), `CALLMEBOT_APIKEY`
+(la clave de CallMeBot solo vale para su número; si falla, `probar-aviso.yml` muestra huellas para comparar sin revelarlos). Nunca en el código. La clave *publishable* de Supabase sí va en el panel (es pública).
 
 ## Convenciones
 - Costes: comisión 0,1 % + deslizamiento 0,05 % por lado. Si en una vela se tocan stop y objetivo, se supone el stop.
