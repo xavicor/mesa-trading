@@ -167,14 +167,6 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
         s = c["simbolo"]
         if debates >= config.MAX_DEBATES_CICLO:
             break
-        if ia.disponible() and not ia.cupo_disponible(datetime.fromtimestamp(t / 1000, tz=timezone.utc)):
-            if ia.debates_hoy() >= config.MAX_DEBATES_DIA:
-                txt = f"Cupo de {config.MAX_DEBATES_DIA} debates con IA de hoy agotado: hasta mañana."
-            else:
-                txt = (f"Debates con IA repartidos a lo largo del día (1 cada {config.HORAS_POR_DEBATE} h): "
-                       "el siguiente, en el próximo tramo.")
-            mesa.tarjeta("RIESGO", "en espera", txt)
-            break
         try:
             debates += _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, observacion, motivo,
                                 lado, puede_spot, puede_fut)
@@ -225,6 +217,14 @@ def _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, o
         mesa.decir("RIESGO", f"Descarto {s[:-4]}: {mot}.", s, "veto")
         return 0
     con_ia = ia.disponible()
+    if con_ia and not ia.cupo_disponible(datetime.fromtimestamp(t / 1000, tz=timezone.utc)):
+        if ia.debates_hoy() >= config.MAX_DEBATES_DIA:
+            txt = f"{s[:-4]} pasaría a debate, pero el cupo de {config.MAX_DEBATES_DIA} debates con IA de hoy está agotado."
+        else:
+            txt = (f"{s[:-4]} pasaría a debate, pero los debates con IA se reparten a lo largo del día "
+                   f"(1 cada {config.HORAS_POR_DEBATE} h): toca esperar al siguiente tramo.")
+        mesa.decir("RIESGO", txt, s, "en espera")
+        return 0
     if con_ia:
         ia.contar_debate()
     n = news.analizar(ia, c, plan, btc_txt)
