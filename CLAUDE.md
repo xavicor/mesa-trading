@@ -25,6 +25,7 @@ mesa/evaluador.py     sigue cada propuesta 48 h ("qué habría pasado") para med
 mesa/ciclo.py         orquesta un ciclo completo
 mesa/avisos.py        WhatsApp por CallMeBot: cada compra/venta y resumen diario (≥ 23:00 Madrid)
 panel/index.html      panel web (HTML+JS sin dependencias)
+herramientas/         laboratorio (nunca toca la mesa real): *_mes.py (último mes), laboratorio/ (12 meses y marco largo)
 tests/test_mesa.py    39 pruebas (python -m unittest discover -s tests -t .)
 ```
 
@@ -137,5 +138,20 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   costes de ida y vuelta = 0,25R en spot y 0,16R en futuros por operación. Ventaja BRUTA de las propuestas:
   cortos +0,17R (prueba) / −0,02R (examen), largos −0,09R / −0,13R. Los costes se la comen entera.
   Ojo: `evaluador.py` mide R BRUTO (sin costes), así que el "qué pasó" del panel es optimista.
+- **Laboratorio marco largo** (09/11, `herramientas/laboratorio/marco_largo.py` + `analizar_largo.py`; datos con
+  `DIAS=432 python3 herramientas/laboratorio/descargar.py` para calentar medias de 4 h). Mismas piezas de la mesa en
+  modo reglas sobre velas de 1 h / 4 h, stops 3–5 %, stops vigilados en 15 min; mismo inicio (02/12/2025) y corte
+  (10/07/2026). Variantes decididas antes: m15 (control), h1, h4, h1_sin_be, h4_sin_be. El control reproduce el
+  laboratorio anterior (Spot −57 %/−49 %, Futuros −86 %/−56 %) → simulador fiable. Resultados (prueba/examen):
+  h1 Spot −19 %/+1 %, Fut −24 %/−2 %; h4 −8 %/0 %, −2 %/−24 %; h1_sin_be −22 %/−9 %, −12 %/−10 %;
+  h4_sin_be −4 %/+2 %, +1 %/−17 % (BTC −28 %/+20 %). **Pierde mucho menos que en 15 min, pero ninguna variante gana
+  en los dos tramos.** Los costes bajan de ~0,2R a ~0,08–0,1R por operación, y entonces se ve que la ventaja BRUTA de
+  las señales es ~0 o negativa en el examen (largos −0,16 a −0,21R; cortos −0,09/−0,10R). Conclusión: el problema no
+  eran solo los costes; con reglas no hay ventaja en ningún marco. Si se sigue, un marco largo abarata (menos
+  operaciones y menos debates de IA), pero la ventaja tendría que ponerla la IA.
 - Por eso ahora se valida hacia delante (la IA no se puede probar con el pasado).
+- Observación del día 1 (09/11, sin cambiar nada hasta el 16/11): la IA rechazó las 15 propuestas (en reglas el
+  ESCÉPTICO casi nunca dice PASA). En cortos rechaza tanto con RSI ~35 ("sobreventa") como con RSI ~45–50 ("neutral"):
+  no deja hueco. El prompt del JEFE dice que "PASAR o ESPERAR es una buena decisión". Revisar el 16/11. De las 9
+  cerradas, 7 habrían perdido (−2,3R bruto): de momento rechazar acertó.
 - Scripts antiguos (`datos.py`, `bot.py`, `rotacion.py`) en Google Drive, carpeta "Bot criptos".

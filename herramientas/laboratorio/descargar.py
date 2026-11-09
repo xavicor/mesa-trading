@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, ".")
 from mesa import mercado, config
 os.makedirs("herramientas/laboratorio/datos/velas", exist_ok=True)
-DIAS = 365 + 7
+DIAS = int(os.getenv("DIAS", 365 + 7))   # el marco largo usa 432 (60 días más para calentar las medias de 4 h)
 fin = mercado.ahora_ms()
 desde = fin - DIAS * 86_400_000 - config.VELAS * 900_000
 pool = [u["simbolo"] for u in mercado.universo(80)]
