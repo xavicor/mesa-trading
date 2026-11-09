@@ -184,6 +184,14 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   `criterio_tendencia.py`): 01/06/2025 → 02/12/2025, donchian10 tal cual, 200 tiradas de azar, mismo criterio pero
   ≥ 30 operaciones; aprueba si spot o futuros cumple todo. ruptura20 solo informativa. Una sola apertura.
   Ojo: el universo sale de la lista de criptos con más volumen HOY (sesgo de supervivencia, más fuerte en 2025).
+  **Resultado (10/11 00:20): PASA en futuros.** Futuros x5 +16,9 % (p95 del azar +15,1 %, supera al 97 %; mediana
+  del azar +2,2 %), caída 7 %, 61 ops, 49 % ganadoras, +0,27R neto; largos +110 $ y cortos +59 $; sin las 3 mejores
+  sigue en +74 $. Spot +11,1 % (supera al 94 %, no llega al p95 de +13,1 %) → no pasa. BTC −13,6 %.
+  Antes se comprobó que el simulador reproduce prueba/examen (Spot +1,2/+11,9 %, Fut +8,8/+4,0 %; 104 criptos).
+  Lectura honesta: futuros gana en los 3 tramos (+8,8 / +4,0 / +16,9 %), pero solo supera el p95 en el virgen;
+  el sesgo de supervivencia afecta también al azar (mismo universo). Es la primera pista seria, no una prueba.
+  Siguiente paso acordado: donchian10 (futuros y spot) en simulación hacia delante, sin IA, junto a la mesa.
+  Ya no queda tramo virgen: a partir de aquí solo vale lo que pase hacia delante.
 - Por eso ahora se valida hacia delante (la IA no se puede probar con el pasado).
 - Observación del día 1 (09/11, sin cambiar nada hasta el 16/11): la IA rechazó las 15 propuestas (en reglas el
   ESCÉPTICO casi nunca dice PASA). En cortos rechaza tanto con RSI ~35 ("sobreventa") como con RSI ~45–50 ("neutral"):
