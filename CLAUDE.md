@@ -86,6 +86,8 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   operación = apertura de EJECUCIÓN.
 - Debajo: registro de órdenes (8, "ver más"), posiciones, dónde está el dinero, riesgo y caída máxima,
   aporte de agentes, historial, propuestas y chat completo. Ayuda en un diálogo.
+  La ayuda empieza por "Quién es quién" (09/11): cada agente con apodo sencillo, etiqueta reglas/IA,
+  aclaración de que el ✓ de la puerta de riesgo no es una compra, y un "Resumen rápido" para explicarlo a otros.
 - Tablas con desplazamiento (`.scroll`): encabezados fijos (sticky).
 - Colores gráfica: Spot `#1baf7a`, Futuros `#eb6834`, BTC `#2a78d6`. Tipografía Inter + JetBrains Mono.
 - Verificación visual: Playwright (Chromium con el proxy de `HTTPS_PROXY`), escritorio 1360 px y móvil 390 px,

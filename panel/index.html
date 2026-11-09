@@ -273,6 +273,10 @@ dialog.ayuda::backdrop{background:rgba(15,23,42,.45)}
 .ayuda .resumen{background:var(--azul-claro);border-radius:12px;padding:10px 12px}
 .ayuda dt{font-weight:700;margin-top:10px}.ayuda dt small{font-weight:500;color:var(--tinta-3)}
 .ayuda dd{margin:2px 0 0 0;color:var(--tinta-2)}
+.ayuda .etq{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;vertical-align:1px;margin-left:4px}
+.ayuda .etq.reglas{background:#e8eef6;color:#334155}
+.ayuda .etq.ia{background:#efe7fd;color:#6b3fc7}
+.ayuda li .etq{margin:0 4px 0 0}
 
 /* ---------- móvil ---------- */
 @media (max-width:1020px){
@@ -432,7 +436,26 @@ dialog.ayuda::backdrop{background:rgba(15,23,42,.45)}
 <dialog class="ayuda" id="ayuda" aria-labelledby="ayuda-titulo">
   <div class="cab-a"><h2 id="ayuda-titulo">Cómo funciona la mesa</h2><button class="btn" id="cerrar-ayuda">Cerrar</button></div>
   <div class="cuerpo">
-    <p class="resumen">No es scalping: es trading de corto plazo, de horas a 2 días. Lo que en inglés llaman <i>swing trading</i> corto.</p>
+    <p class="resumen">Una mesa de 8 agentes, cada uno con <b>una sola tarea</b>, que se reúne <b>cada 15 minutos</b> y lo deja todo escrito en un chat. Opera con dinero ficticio. No es scalping: es trading de corto plazo, de horas a 2 días.</p>
+    <h3>Quién es quién</h3>
+    <p>Se reúnen en este orden. Los de <span class="etq reglas">reglas</span> siguen instrucciones fijas y no gastan nada. Los de <span class="etq ia">IA</span> piensan con inteligencia artificial (Grok) y solo entran cuando una candidata ya ha pasado la puerta de riesgo; por eso el gasto es tan bajo.</p>
+    <dl>
+      <dt>1 · SCOUT, el ojeador <span class="etq reglas">reglas</span></dt><dd>Revisa las 30 criptos con más volumen y señala las que tienen algo interesante: que vuelvan a su precio medio y empiecen a girar, o que rompan un rango tranquilo con volumen. Propone las candidatas.</dd>
+      <dt>2 · CHARTS, el de los gráficos <span class="etq reglas">reglas</span></dt><dd>Para cada candidata calcula el plan: a qué precio entrar, dónde poner el stop (mínimo 1,2 %) y dónde está el objetivo. Solo acepta planes que puedan ganar el doble de lo que arriesgan, ya descontadas las comisiones.</dd>
+      <dt>3 · RIESGO, el portero <span class="etq reglas">reglas · tiene veto</span></dt><dd>Es la <b>puerta de riesgo</b> del panel (✓ pasa a debate, ✕ descartada, ámbar = bloqueada). Un ✓ <b>no es una compra</b>: solo significa que la mesa la debatirá. Antes de gastar en IA descarta lo que llega tarde, lo que ya se debatió hace poco o lo que no cabe en el cupo. Mira a BTC: con BTC alcista se buscan compras; con BTC bajista, spot no opera y futuros busca cortos. Al final decide cuánto dinero meter (como mucho se pierde el 1 % si salta el stop) y puede vetar si hay demasiadas posiciones o el día va mal. Tiene la última palabra.</dd>
+      <dt>4 · NEWS, las noticias <span class="etq ia">IA</span></dt><dd>Busca en internet por qué se mueve esa moneda (noticias, ETF, hackeos…) y le pone una nota de −2 a +2.</dd>
+      <dt>5 · SENTIMIENTO, las redes <span class="etq ia">IA</span></dt><dd>Mira lo que se dice en X/Twitter: euforia, miedo o que nadie habla de ella. También pone nota.</dd>
+      <dt>6 · ESCÉPTICO, el abogado del diablo <span class="etq ia">IA</span></dt><dd>Su trabajo es buscar motivos para <b>no</b> entrar. Dice «ADELANTE» o «PASA».</dd>
+      <dt>7 · JEFE, el que decide <span class="etq ia">IA</span></dt><dd>Lee a todos y decide COMPRAR (largo), VENDER (corto), ESPERAR o PASAR, con su confianza en % y una frase que lo explica.</dd>
+      <dt>8 · EJECUCIÓN, el operador <span class="etq reglas">reglas</span></dt><dd>Si el jefe dice que sí y riesgo no veta, abre la operación simulada en spot y/o futuros x5 (con comisiones y deslizamiento). Luego vigila vela a vela el stop y el objetivo, lo registra todo y avisa por WhatsApp.</dd>
+      <dt>EVALUADOR, el notario <span class="etq reglas">reglas · por detrás</span></dt><dd>Sigue cada propuesta 48 horas, también las que no se hicieron, y apunta qué habría pasado. Así se sabe qué agente acierta (por ejemplo, cuántas veces tuvo razón el escéptico al decir «pasa»).</dd>
+    </dl>
+    <h3>Resumen rápido</h3>
+    <ul>
+      <li><span class="etq reglas">reglas</span> SCOUT, CHARTS, RIESGO, EJECUCIÓN y el evaluador: buscan, calculan, filtran y ejecutan.</li>
+      <li><span class="etq ia">IA</span> NEWS, SENTIMIENTO, ESCÉPTICO y JEFE: opinan y deciden. Como mucho 8 debates al día, uno cada 3 horas.</li>
+      <li>La IA puede proponer, pero <b>RIESGO siempre puede vetar</b>: los límites de dinero no dependen nunca de la IA.</li>
+    </ul>
     <h3>Cómo opera</h3>
     <ul>
       <li>Mira el mercado <b>cada 15 minutos</b>, con velas de 15 minutos.</li>
@@ -454,19 +477,6 @@ dialog.ayuda::backdrop{background:rgba(15,23,42,.45)}
     <p>Las tres líneas empiezan en 1.000. La <b>verde</b> es la cartera de spot, la <b>naranja</b> la de futuros x5 y la <b>azul</b> lo que valdrían 1.000 USDT metidos en BTC el primer día y sin tocar. Si las carteras van por encima de la azul, la mesa le está ganando a mantener BTC.</p>
     <h3>Qué es la R</h3>
     <p>La unidad de riesgo: lo que se pierde si salta el stop (el 1 % del capital, unos 10 USDT). +2R es ganar el doble de lo arriesgado; −1R, perder lo previsto.</p>
-    <h3>Quién es quién</h3>
-    <p>Cada 15 minutos la mesa se reúne en este orden. Los agentes de <b>reglas</b> no gastan nada; los de <b>IA</b> solo entran cuando una candidata ya ha pasado los filtros.</p>
-    <dl>
-      <dt>1 · SCOUT <small>(reglas)</small></dt><dd>Revisa las 30 criptos con más volumen y busca entradas tempranas: un retroceso a su media de 50 velas que empieza a girar a favor, o la ruptura de un rango estrecho de 6 horas con volumen alto. Propone las candidatas.</dd>
-      <dt>2 · CHARTS <small>(reglas)</small></dt><dd>Para cada candidata calcula la entrada, el stop (mínimo 1,2 %) y el objetivo, y cuánto se gana frente a lo que se arriesga, ya descontadas las comisiones.</dd>
-      <dt>3 · RIESGO <small>(reglas, con veto)</small></dt><dd>Antes de la IA descarta lo que llega tarde (RSI extremo o precio muy estirado), lo que no tiene tendencia y lo que no compensa. Mira a BTC: si está alcista se buscan compras; si está bajista, spot no opera y futuros busca cortos. Después del JEFE fija el tamaño (arriesga el 1 % del capital hasta el stop) y frena si hay demasiadas posiciones o el día va mal.</dd>
-      <dt>4 · NEWS <small>(IA)</small></dt><dd>Busca noticias recientes de esa moneda y explica por qué se mueve.</dd>
-      <dt>5 · SENTIMIENTO <small>(IA)</small></dt><dd>Mira en X/Twitter el ánimo de la gente: euforia, miedo o indiferencia.</dd>
-      <dt>6 · ESCÉPTICO <small>(IA)</small></dt><dd>Lleva la contraria y busca todos los motivos para no entrar.</dd>
-      <dt>7 · JEFE <small>(IA)</small></dt><dd>Lee a todos y decide COMPRAR (largo), VENDER (corto), ESPERAR o PASAR, con una frase que lo justifica.</dd>
-      <dt>8 · EJECUCIÓN <small>(reglas)</small></dt><dd>Abre la operación simulada en spot y/o futuros x5 con comisiones y deslizamiento, vigila vela a vela stops, objetivos y liquidación, registra cada operación y avisa por WhatsApp.</dd>
-      <dt>EVALUADOR <small>(por detrás)</small></dt><dd>Sigue cada propuesta durante 48 horas, también las que se pasaron, y apunta qué habría pasado. Así se sabe qué agente acierta (por ejemplo, cuántas veces tuvo razón el escéptico al decir «no»).</dd>
-    </dl>
     <h3>Modo observación</h3>
     <p>Cuando no se puede operar, la mesa debate igual y apunta qué habría pasado. Así se mide si cada agente acierta.</p>
   </div>
