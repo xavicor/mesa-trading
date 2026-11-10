@@ -30,6 +30,7 @@ mesa/evaluador.py     sigue cada propuesta 48 h ("qué habría pasado") para med
 mesa/ciclo.py         orquesta un ciclo completo
 mesa/avisos.py        WhatsApp por CallMeBot: cada compra/venta y resumen diario (≥ 23:00 Madrid)
 panel/index.html      panel web (HTML+JS sin dependencias)
+panel/ordenar.js      ordenar cualquier tabla del panel/laboratorio al pulsar la cabecera
 herramientas/         laboratorio (nunca toca la mesa real): *_mes.py (último mes), laboratorio/ (12 meses, marco largo y tendencia con control aleatorio)
 mesa/donchian.py      cartera aparte donchian10 (sin IA)
 tests/                test_mesa.py + test_donchian.py (python -m unittest discover -s tests -t .)
@@ -121,6 +122,10 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   La ayuda empieza por "Quién es quién" (09/11): cada agente con apodo sencillo, etiqueta reglas/IA,
   aclaración de que el ✓ de la puerta de riesgo no es una compra, y un "Resumen rápido" para explicarlo a otros.
 - Tablas con desplazamiento (`.scroll`): encabezados fijos (sticky).
+- **Ordenar tablas** (10/11): `panel/ordenar.js`, cargado en `index.html` y `laboratorio.html`. Cualquier `<table>` con
+  `<thead>` se ordena al pulsar la cabecera: 1.er clic números/fechas de mayor a menor (texto A→Z), 2.º al revés; vacías al
+  final. Detecta números al inicio de la celda («+2,94 $», «75.756,1») y fechas «10 nov, 13:00» / «9 jul 25»
+  (`data-v` en la celda manda si existe). Recuerda el orden por tabla aunque se repinte (MutationObserver).
 - Colores gráfica: Spot `#1baf7a`, Futuros `#eb6834`, BTC `#2a78d6`. Tipografía Inter + JetBrains Mono.
 - Verificación visual: Playwright (Chromium con el proxy de `HTTPS_PROXY`), escritorio 1360 px y móvil 390 px,
   y prueba de clics. Si Vercel no publica un push, un commit vacío fuerza el redespliegue.
