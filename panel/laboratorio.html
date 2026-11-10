@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Laboratorio · mesa de agentes</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23111827'/><circle cx='16' cy='16' r='6' fill='none' stroke='white' stroke-width='2.5'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --fondo:#eef1f6; --hoja:#fff; --hoja-2:#f6f7fb; --linea:#e6e8ef; --linea-2:#d5d9e3;
+  --tinta:#0f172a; --tinta-2:#475569; --tinta-3:#94a3b8;
+  --verde:#16a34a; --rojo:#e11d48; --ambar:#d97706; --azul:#2a5bd7;
+  --spot:#1baf7a; --fut:#eb6834; --btc:#2a78d6;
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font-size:13.5px;line-height:1.5;padding:clamp(10px,2.2vw,30px)}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.cifra{font-variant-numeric:tabular-nums}
+.up{color:var(--verde)} .down{color:var(--rojo)}
+:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
+button{font:inherit;color:inherit}
+a{color:var(--azul);font-weight:600}
+.envoltura{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.envoltura *{min-width:0}
+.caja{background:var(--hoja);border:1px solid var(--linea);border-radius:20px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 34px rgba(15,23,42,.06);padding:18px 22px}
+.eti{font:600 10.5px/1 "JetBrains Mono",monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--tinta-3)}
+.peq{font-size:11.5px;color:var(--tinta-3)}
+h1{margin:0;font-size:24px;letter-spacing:-.02em}
+h2{margin:0 0 12px;font:600 10.5px/1 "JetBrains Mono",monospace;letter-spacing:.09em;text-transform:uppercase;color:var(--tinta-3);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h2 span{text-transform:none;letter-spacing:0;font-family:Inter;font-weight:500}
+.cab{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.marca{display:flex;gap:14px;align-items:center}
+.logo{width:56px;height:56px;border-radius:16px;background:#0f172a;display:grid;place-items:center;flex:none;box-shadow:0 8px 20px rgba(15,23,42,.25)}
+.btn{border:1px solid var(--linea-2);background:#fff;border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;color:var(--tinta)}
+.btn:hover{background:var(--hoja-2)}
+.btn[aria-pressed="true"]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+.intro{color:var(--tinta-2);max-width:880px;margin:6px 0 0}
+.veredicto{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+.sello{border-radius:16px;padding:14px 18px;background:#dcfce7;color:#14532d;text-align:center;min-width:180px}
+.sello b{display:block;font-size:22px;letter-spacing:-.01em}
+.criterio{margin:0;padding-left:18px;color:var(--tinta-2)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-weight:600;color:var(--tinta-3);font-size:11px;padding:6px 8px;border-bottom:1px solid var(--linea);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid #f1f3f7;vertical-align:top}
+td.r,th.r{text-align:right}
+.scroll{overflow:auto;max-height:460px}
+.scroll thead th{position:sticky;top:0;z-index:1;background:var(--hoja);box-shadow:inset 0 -1px 0 var(--linea)}
+.scroll table{min-width:760px}
+.e{display:inline-block;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap}
+.e.no{background:#ffe4e6;color:#be123c}.e.neu{background:#eef0f5;color:#475569}.e.pista{background:#fef3c7;color:#92400e}.e.si{background:#dcfce7;color:#15803d}
+.e.largo{background:#dcfce7;color:#15803d}.e.corto{background:#ffe4e6;color:#be123c}
+.tramos{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tramo{border:1px solid var(--linea);border-radius:16px;padding:12px 14px;background:var(--hoja-2)}
+.tramo h3{margin:0;font-size:14px}
+.tramo .fechas{font-size:11.5px;color:var(--tinta-3);margin-bottom:6px}
+.tramo svg{width:100%;height:170px;display:block}
+.cifras{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.cifras div{background:#fff;border-radius:10px;padding:6px 9px}
+.cifras > div > span{display:block;font-size:10.5px;color:var(--tinta-3)}
+.cifras b{font:700 14px/1.3 "JetBrains Mono",monospace}
+.ley{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;font-weight:600;color:var(--tinta-2);margin-bottom:10px;align-items:center}
+.ley i{display:inline-block;width:12px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ctrl{display:flex;gap:6px;margin-left:auto}
+.notas{margin:0;padding-left:18px;color:var(--tinta-2)}
+.notas li{margin:4px 0}
+.vacio{color:var(--tinta-3);padding:14px 4px}
+.pie{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--tinta-3);padding:0 6px}
+@media (max-width:980px){.tramos{grid-template-columns:1fr}}
+@media (max-width:640px){.veredicto{grid-template-columns:1fr}.ctrl{margin-left:0}h1{font-size:20px}.caja{padding:14px 14px}}
+</style>
+</head>
+<body>
+<div class="envoltura">
+  <header class="caja cab">
+    <div class="marca">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="24" r="10.5" fill="#fff"/><circle cx="24" cy="24" r="4" fill="#0f172a"/></svg></div>
+      <div><div class="eti">mesa de agentes · simulación</div><h1>Laboratorio</h1></div>
+    </div>
+    <a class="btn" href="index.html">← Volver al panel</a>
+  </header>
+
+  <section class="caja">
+    <h2>Qué es esto</h2>
+    <p class="intro" style="margin-top:0">Antes de dejar que una idea opere (aunque sea con dinero ficticio), se prueba con el pasado. Las reglas y el criterio de éxito se deciden <b>antes</b> de ver resultados, y se compara siempre con <b>entradas al azar</b> (misma frecuencia, mismos stops): si una estrategia no gana claramente al azar, no tiene ventaja. Aquí está todo lo probado, con su veredicto sincero.</p>
+  </section>
+
+  <section class="caja veredicto">
+    <div class="sello"><span class="eti" style="color:#166534">conclusión</span><b>1 pista seria</b><span>de todo lo probado</span></div>
+    <div>
+      <p style="margin:0 0 6px"><b>donchian10 en futuros</b> es lo único que ha aprobado: gana en los tres tramos (prueba, examen y tramo virgen) y en el virgen supera al 97 % de las tiradas al azar. Pero no es una prueba: pocas operaciones, y el universo de criptos sale de las que hoy tienen más volumen (sesgo de supervivencia). Ya no queda pasado sin mirar: <b>desde el 10/11/2026 corre hacia delante</b> en el panel, como cartera aparte y sin tocar nada.</p>
+      <div class="peq">Criterio para aprobar (fijado antes de mirar): R neto por operación &gt; 0 · resultado &gt; 0 y mejor que el percentil 95 del azar · caída máxima &lt; 25 % · al menos 60 operaciones (30 en el tramo virgen).</div>
+    </div>
+  </section>
+
+  <section class="caja">
+    <h2>Todo lo probado <span>de más antiguo a más reciente</span></h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Qué se probó</th><th>Datos</th><th>Resultado</th><th>Veredicto</th></tr></thead>
+      <tbody id="probado"></tbody>
+    </table></div>
+  </section>
+
+  <section class="caja">
+    <h2>donchian10 en los tres tramos <span id="gen">frente a BTC y a 200 tiradas al azar</span></h2>
+    <div class="ley">
+      <span><i id="ley-c" style="background:var(--fut)"></i><span id="ley-n">Futuros x5</span></span>
+      <span><i id="ley-b" style="background:rgba(235,104,52,.18)"></i>azar (del 5 % al 95 %)</span>
+      <span><i style="background:var(--btc)"></i>Mantener BTC</span>
+      <div class="ctrl" role="group" aria-label="Cartera"><button class="btn" data-c="futuros" aria-pressed="true">Futuros x5</button><button class="btn" data-c="spot" aria-pressed="false">Spot</button></div>
+    </div>
+    <div class="tramos" id="tramos"><div class="vacio">Cargando…</div></div>
+    <p class="peq" style="margin:10px 0 0">Cada tramo empieza en 1.000 USDT. La franja es donde acaban 9 de cada 10 tiradas al azar: si la línea va por encima, la estrategia hace algo mejor que entrar a ciegas.</p>
+  </section>
+
+  <section class="caja">
+    <h2>Operaciones del tramo virgen <span id="ops-sub">01/06/2025 → 02/12/2025</span></h2>
+    <div class="ley" style="margin-bottom:6px"><div class="ctrl" role="group" aria-label="Cartera de las operaciones" id="ops-ctrl"><button class="btn" data-c="futuros" aria-pressed="true">Futuros x5</button><button class="btn" data-c="spot" aria-pressed="false">Spot</button></div></div>
+    <div id="ops-res" class="peq" style="margin-bottom:6px"></div>
+    <div class="scroll" id="ops"></div>
+  </section>
+
+  <section class="caja">
+    <h2>Lo que hay que tener en cuenta</h2>
+    <ul class="notas">
+      <li><b>Sesgo de supervivencia:</b> el universo se eligió entre las criptos que hoy tienen más volumen. Las que se hundieron y desaparecieron no están. Afecta también al azar (mismo universo), pero infla todo el pasado.</li>
+      <li><b>Pocas operaciones:</b> 31–80 por tramo. Con tan pocas, la suerte pesa mucho.</li>
+      <li><b>No gana al azar con claridad en todos los tramos:</b> futuros solo supera el percentil 95 en el tramo virgen (en prueba y examen gana, pero menos); spot solo lo supera en el examen.</li>
+      <li><b>Costes incluidos:</b> comisiones, deslizamiento y financiación (0,01 % cada 8 h en el laboratorio; hacia delante, la real).</li>
+      <li>Por eso lo que cuenta ahora es lo que haga <b>hacia delante</b>. Se revisará con calma, sin ajustar nada mirando sus resultados.</li>
+    </ul>
+  </section>
+  <div class="pie"><span id="pie">Simulación educativa · no es asesoramiento financiero</span><a href="index.html">Volver al panel</a></div>
+</div>
+
+<script>
+// Todo lo probado (resumen del historial del proyecto). Veredicto: no = descartada, neu = sin ventaja, pista, si = aprobada.
+const PROBADO = [
+  ["Rupturas en 15 min (reglas solas)", "4 meses, velas de 15 min", "−77 % (−31 % incluso sin comisiones)", "no", "Descartada"],
+  ["Rotación semanal: las 3 que más subieron en 7 días", "4 meses (3 + 1 de validación)", "Bien los 3 primeros meses (inflado por sesgo de supervivencia); −30 % en el mes de validación (BTC −10 %)", "neu", "Sin ventaja"],
+  ["La mesa completa en modo reglas (sin IA)", "Último mes: 10/10 → 09/11/2026, 248 operaciones", "Spot −16 % · Futuros x5 −28 % · BTC −10 %. Pierden sobre todo los largos", "no", "Pierde"],
+  ["La mesa en 15 min con 4 variantes (filtro BTC 2 h y 1 h, sin break-even, break-even a 1,5R)", "12 meses: prueba 02/12/2025 → 10/07/2026 y examen hasta 09/11/2026", "Spot −64 % / −40 % · Futuros −87 % / −51 % (BTC −31 % / +18 %). Ninguna variante lo arregla: los costes se comen un stop del 1,2 %", "no", "Descartada"],
+  ["Las mismas señales en velas de 1 h y 4 h, stops del 3–5 %", "Mismos tramos", "Pierde mucho menos (mejor: 4 h sin break-even, Spot −4 % / +2 %, Futuros +1 % / −17 %), pero ninguna gana en los dos tramos. La ventaja bruta de las señales es ~0", "neu", "Sin ventaja"],
+  ["Estrategias diarias lentas (ruptura de 20 días, rotación, BTC con filtro)", "Desde 09/2025, prueba y examen", "Ruptura 20 días spot −6 % / +15 % (depende de 2 operaciones); futuros +3,7 % / −0,3 %; rotación −37 % / +3 %. Ninguna aprueba", "neu", "Sin ventaja"],
+  ["Seguir la tendencia en 4 h con control al azar: h4_ref, h4_trail, donchian (30 criptos)", "Prueba y examen, 200 tiradas al azar", "h4_ref: futuros −23,5 % en examen (peor que el 96 % del azar). h4_trail mixto (+13 % / −19 %). donchian = azar", "no", "Descartadas"],
+  ["donchian10: lo mismo con las 10 criptos de más volumen", "Prueba y examen, 200 tiradas al azar", "Positiva en las 4 casillas (Spot +1,2 % / +11,7 %, Futuros +8,8 % / +3,8 %, caída ≤ 11 %), pero solo supera el percentil 95 del azar en 1 de 4", "pista", "Pista (no aprueba)"],
+  ["donchian10 en el tramo virgen (una sola apertura)", "01/06/2025 → 02/12/2025, nunca mirado antes", "Futuros +16,9 % (supera al 97 % del azar), caída 7 %, 61 operaciones, +0,27R neto. Spot +11,1 % (no llega al p95). BTC −13,6 %", "si", "Aprueba en futuros"],
+  ["donchian10 hacia delante (spot y futuros x5, sin IA)", "Desde el 10/11/2026, en directo", "En marcha: se ve en el panel principal", "pista", "En prueba"],
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num = (x, d=1) => x == null || isNaN(x) ? "—" : Number(x).toLocaleString("es-ES", {minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:"always"});
+const signo = (x, d=1, suf=" %") => x == null || isNaN(x) ? "—" : (x > 0 ? "+" : x < 0 ? "−" : "") + num(Math.abs(x), d) + suf;
+const clase = x => x > 0 ? "up" : x < 0 ? "down" : "";
+const fechaC = s => new Date(s + "T00:00:00Z").toLocaleDateString("es-ES", {day:"numeric", month:"short", year:"2-digit", timeZone:"UTC"});
+$("probado").innerHTML = PROBADO.map(([q, d, r, v, t]) => `<tr><td><b>${esc(q)}</b></td><td class="peq" style="color:var(--tinta-2)">${esc(d)}</td><td>${esc(r)}</td><td><span class="e ${v}">${esc(t)}</span></td></tr>`).join("");
+
+const NOMBRE = {virgen: "Tramo virgen", prueba: "Prueba", examen: "Examen"};
+const COLC = {futuros: ["#eb6834", "rgba(235,104,52,.16)", "Futuros x5"], spot: ["#1baf7a", "rgba(27,175,122,.16)", "Spot"]};
+let DATOS = null, cartera = "futuros", carteraOps = "futuros";
+
+function grafica(svg, tr) {
+  const W = svg.clientWidth || 340, H = 170, m = {l:40, r:8, t:8, b:20};
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const az = tr["azar_" + cartera], n = Math.min(tr.dias.length, az.p5.length);
+  const real = tr[cartera].slice(0, n), btc = tr.btc.slice(0, n);
+  const vals = [...real, ...btc, ...az.p5.slice(0, n), ...az.p95.slice(0, n)];
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * .08; lo -= pad; hi += pad;
+  const X = i => m.l + i / (n - 1) * (W - m.l - m.r), Y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+  let g = "";
+  for (let i = 0; i <= 3; i++) { const v = lo + (hi - lo) * i / 3; g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e9ecf2"/><text x="${m.l - 5}" y="${Y(v) + 3.5}" fill="#94a3b8" font-size="10" text-anchor="end" font-family="JetBrains Mono">${Math.round(v).toLocaleString("es-ES", {useGrouping:"always"})}</text>`; }
+  [0, n - 1].forEach((i, k) => g += `<text x="${X(i)}" y="${H - 4}" fill="#94a3b8" font-size="10" text-anchor="${k ? "end" : "start"}" font-family="Inter">${fechaC(tr.dias[i])}</text>`);
+  const linea = arr => arr.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join("");
+  const banda = linea(az.p95.slice(0, n)) + az.p5.slice(0, n).map((v, i) => [i, v]).reverse().map(([i, v]) => `L${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join("") + "Z";
+  const [col, colB] = COLC[cartera];
+  svg.innerHTML = g + `<path d="${banda}" fill="${colB}"/><path d="${linea(az.p50.slice(0, n))}" fill="none" stroke="${col}" stroke-opacity=".35" stroke-dasharray="3 3"/>` +
+    `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(1000)}" y2="${Y(1000)}" stroke="#cbd5e1" stroke-dasharray="3 4"/>` +
+    `<path d="${linea(btc)}" fill="none" stroke="#2a78d6" stroke-width="1.8"/><path d="${linea(real)}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round"/>` +
+    `<circle cx="${X(n - 1)}" cy="${Y(real[n - 1])}" r="3.5" fill="#fff" stroke="${col}" stroke-width="2"/>`;
+}
+
+function pintarTramos() {
+  const [col, colB, nom] = COLC[cartera];
+  $("ley-c").style.background = col; $("ley-b").style.background = colB; $("ley-n").textContent = nom;
+  const ts = Object.entries(DATOS.tramos);
+  $("tramos").innerHTML = ts.map(([k, tr]) => {
+    const s = tr.stats[cartera], ok = s.r > 0 && s.pct > 0 && s.pct > s.p95_azar && s.caida < 25 && s.ops >= (k === "virgen" ? 30 : 60);
+    return `<div class="tramo"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h3>${NOMBRE[k]}</h3><span class="e ${ok ? "si" : "neu"}">${ok ? "cumple el criterio" : "no cumple"}</span></div>
+      <div class="fechas">${fechaC(tr.dias[0])} → ${fechaC(tr.dias.at(-1))}</div><svg id="g-${k}" role="img" aria-label="${NOMBRE[k]}: ${nom} frente a BTC y al azar"></svg>
+      <div class="cifras"><div><span>Resultado</span><b class="${clase(s.pct)}">${signo(s.pct)}</b></div><div><span>BTC</span><b class="${clase(tr.stats.btc)}">${signo(tr.stats.btc)}</b></div>
+      <div><span>Supera al azar</span><b>${num(s.supera_azar, 0)} %</b></div><div><span>Percentil 95 del azar</span><b>${signo(s.p95_azar)}</b></div>
+      <div><span>Caída máxima</span><b>${num(s.caida)} %</b></div><div><span>Operaciones · R neto</span><b>${s.ops} · <span class="${clase(s.r)}">${signo(s.r, 2, "R")}</span></b></div></div></div>`;
+  }).join("");
+  ts.forEach(([k, tr]) => grafica($("g-" + k), tr));
+}
+
+function pintarOps() {
+  const ops = (DATOS.tramos.virgen?.operaciones || []).filter(o => o.cartera === carteraOps);
+  if (!ops.length) { $("ops").innerHTML = `<div class="vacio">Sin operaciones.</div>`; $("ops-res").textContent = ""; return; }
+  const gan = ops.filter(o => o.resultado > 0).length, tot = ops.reduce((a, o) => a + o.resultado, 0);
+  const lados = ["largo", "corto"].map(l => { const o = ops.filter(x => x.lado === l); return o.length ? `${l}s ${o.length} (${signo(o.reduce((a, x) => a + x.resultado, 0), 0, " $")})` : ""; }).filter(Boolean).join(" · ");
+  $("ops-res").innerHTML = `${ops.length} operaciones · ${num(100 * gan / ops.length, 0)} % ganadoras · total <b class="${clase(tot)}">${signo(tot, 2, " $")}</b> · ${lados}`;
+  $("ops").innerHTML = `<table><thead><tr><th>Cripto</th><th>Lado</th><th>Entrada</th><th>Salida</th><th class="r">Días</th><th class="r">Resultado</th><th class="r">R</th><th>Motivo</th></tr></thead><tbody>` +
+    ops.map(o => { const dias = Math.round((new Date(o.salida_t) - new Date(o.entrada_t)) / 864e5);
+      return `<tr><td><b>${esc(o.simbolo.replace(/USDT$/, ""))}</b></td><td><span class="e ${o.lado}">${o.lado}</span></td><td>${fechaC(o.entrada_t)}</td><td>${fechaC(o.salida_t)}</td><td class="r mono">${dias}</td>
+      <td class="r mono ${clase(o.resultado)}">${signo(o.resultado, 2, " $")}</td><td class="r mono ${clase(o.r)}">${signo(o.r, 2, "")}</td><td>${esc(o.motivo)}</td></tr>`; }).join("") + `</tbody></table>`;
+}
+
+document.querySelectorAll(".ley .ctrl:not(#ops-ctrl) button").forEach(b => b.onclick = () => { cartera = b.dataset.c; b.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); pintarTramos(); });
+$("ops-ctrl").querySelectorAll("button").forEach(b => b.onclick = () => { carteraOps = b.dataset.c; $("ops-ctrl").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); pintarOps(); });
+window.addEventListener("resize", () => { if (DATOS) Object.entries(DATOS.tramos).forEach(([k, tr]) => grafica($("g-" + k), tr)); });
+fetch("laboratorio.json", {cache: "no-cache"}).then(r => r.json()).then(d => {
+  DATOS = d; $("gen").textContent = `frente a BTC y a ${d.azar} tiradas al azar · datos del ${fechaC(d.generado)}`;
+  pintarTramos(); pintarOps();
+}).catch(e => { $("tramos").innerHTML = `<div class="vacio">No se pudieron cargar los datos del laboratorio (${esc(e.message)}).</div>`; });
+</script>
+</body>
+</html>

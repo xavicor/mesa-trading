@@ -31,7 +31,8 @@ mesa/ciclo.py         orquesta un ciclo completo
 mesa/avisos.py        WhatsApp por CallMeBot: cada compra/venta y resumen diario (≥ 23:00 Madrid)
 panel/index.html      panel web (HTML+JS sin dependencias)
 herramientas/         laboratorio (nunca toca la mesa real): *_mes.py (último mes), laboratorio/ (12 meses, marco largo y tendencia con control aleatorio)
-tests/test_mesa.py    40 pruebas (python -m unittest discover -s tests -t .)
+mesa/donchian.py      cartera aparte donchian10 (sin IA)
+tests/                test_mesa.py + test_donchian.py (python -m unittest discover -s tests -t .)
 ```
 
 ## Dos carteras (desde 09/11/2026 06:17)
@@ -45,6 +46,31 @@ tests/test_mesa.py    40 pruebas (python -m unittest discover -s tests -t .)
 - `curva.futuros`, `operaciones.cartera/lado/apalancamiento/financiacion`, `propuestas.lado`.
 - Universo sin acciones tokenizadas: terminadas en B que solo cotizan en USDT (`mercado.es_accion_tokenizada`;
   09/11, quitó QQQB). Efecto aceptado: excluye criptos menores en B solo con USDT (p. ej. DGB).
+
+## Cartera aparte donchian10 (desde 10/11/2026 01:02 Madrid, sin IA)
+- `mesa/donchian.py`: copia fiel de la variante donchian10 de `herramientas/laboratorio/tendencia.py` (la única que
+  aprobó el tramo virgen, en futuros). **No se ajusta nada mirando sus resultados.** Se llama al final de cada ciclo
+  (`ciclo._donchian10`, protegido con try: si falla, la mesa sigue y el error queda en `estado.donchian10.error`).
+  Interruptor: `DONCHIAN10_ACTIVO` (config / variable de entorno).
+- Reglas: universo = 10 con más volumen de 30 días (de las 30 de la mesa), renovado cada 7 días. Al cerrar cada vela
+  de 4 h (00, 04... UTC): ruptura del máx./mín. de las 120 velas anteriores (la anterior no rompía), a favor de BTC
+  (cierre 4 h sobre/bajo su media de 300 velas). Entrada al cierre; stop 3 ATR (mín. 3 %, >15 % no entra) que sigue
+  al precio a 3 ATR (el de la entrada); sin objetivo; salida a los 20 días. Stops vigilados con velas de 15 min.
+  Spot (solo largos) y futuros x5, 1.000 USDT cada una, 1 % de riesgo, máx. 4 posiciones, pausa del día con −3 %.
+  Única diferencia con el laboratorio: financiación real de Binance (el laboratorio usó 0,01 % fijo).
+- Si el bot estuvo parado, al volver decide las velas de 4 h pendientes (máx. 6) en orden.
+- Todo se guarda en `estado.datos.donchian10` (sin tocar el esquema): carteras, `ops`, `curva` ([t, spot, futuros,
+  btc], 1 punto/hora), `decisiones` (últimas 30), `univ`. No escribe en el chat ni en las tablas de la mesa.
+- Panel: sección «Cartera aparte · donchian10» bajo la tarjeta principal (`pintarD10`).
+- `herramientas/laboratorio/repetir_donchian.py` pasa un tramo del laboratorio por `mesa/donchian.py` y lo compara
+  operación a operación con tendencia.py (para comprobar que el código en directo = el del laboratorio).
+  **Resultado (10/11/2026): virgen 97 de 97 operaciones idénticas y prueba + examen 190 de 190, al céntimo.**
+
+## Página Laboratorio (`panel/laboratorio.html`)
+- Tabla de todo lo probado con veredicto (escrita a mano en el HTML, constante `PROBADO`: actualizarla al probar algo),
+  curvas de donchian10 frente a BTC y franja del azar (p5–p95 de 200 tiradas) en virgen/prueba/examen, y operaciones
+  del tramo virgen. Datos ligeros en `panel/laboratorio.json`, generado con `herramientas/laboratorio/resumen_web.py`
+  (instrucciones en el archivo; requiere los datos de `descargar.py`, que no se suben al repositorio).
 
 ## Orden de un ciclo
 EJECUCIÓN vigila stops/objetivos vela a vela → RIESGO (filtro BTC, pérdida diaria, nº posiciones) →
@@ -192,6 +218,8 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   el sesgo de supervivencia afecta también al azar (mismo universo). Es la primera pista seria, no una prueba.
   Siguiente paso acordado: donchian10 (futuros y spot) en simulación hacia delante, sin IA, junto a la mesa.
   Ya no queda tramo virgen: a partir de aquí solo vale lo que pase hacia delante.
+- **10/11/2026: donchian10 corre hacia delante** como cartera aparte (spot y futuros x5, sin IA) desde la vela de 4 h
+  de las 00:00 UTC; código comprobado idéntico al del laboratorio. Página Laboratorio publicada (`/laboratorio.html`).
 - Por eso ahora se valida hacia delante (la IA no se puede probar con el pasado).
 - Observación del día 1 (09/11, sin cambiar nada hasta el 16/11): la IA rechazó las 15 propuestas (en reglas el
   ESCÉPTICO casi nunca dice PASA). En cortos rechaza tanto con RSI ~35 ("sobreventa") como con RSI ~45–50 ("neutral"):
