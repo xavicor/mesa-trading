@@ -49,6 +49,7 @@ th{text-align:left;font-weight:600;color:var(--tinta-3);font-size:11px;padding:6
 td{padding:9px 8px;border-bottom:1px solid #f1f3f7;vertical-align:top}
 td.r,th.r{text-align:right}
 .scroll{overflow:auto;max-height:460px}
+th.orden{cursor:pointer;user-select:none;white-space:nowrap}th.orden:hover{color:var(--tinta,#0f172a);text-decoration:underline}
 .scroll thead th{position:sticky;top:0;z-index:1;background:var(--hoja);box-shadow:inset 0 -1px 0 var(--linea)}
 .scroll table{min-width:760px}
 .e{display:inline-block;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap}
@@ -198,20 +199,39 @@ function pintarTramos() {
   ts.forEach(([k, tr]) => grafica($("g-" + k), tr));
 }
 
+// Ordenar operaciones: 1.er clic de mayor a menor (texto de la A a la Z), 2.º clic al revés.
+const COLS_OPS = [
+  {k: "cripto", t: "Cripto", v: o => o.simbolo, txt: true},
+  {k: "lado", t: "Lado", v: o => o.lado, txt: true},
+  {k: "entrada", t: "Entrada", v: o => new Date(o.entrada_t).getTime()},
+  {k: "salida", t: "Salida", v: o => new Date(o.salida_t).getTime()},
+  {k: "dias", t: "Días", v: o => (new Date(o.salida_t) - new Date(o.entrada_t)) / 864e5, r: true},
+  {k: "resultado", t: "Resultado", v: o => o.resultado, r: true},
+  {k: "r", t: "R", v: o => o.r, r: true},
+  {k: "motivo", t: "Motivo", v: o => o.motivo, txt: true}];
+let ordenOps = {col: null, dir: -1};
 function pintarOps() {
   const ops = (DATOS.tramos.virgen?.operaciones || []).filter(o => o.cartera === carteraOps);
   if (!ops.length) { $("ops").innerHTML = `<div class="vacio">Sin operaciones.</div>`; $("ops-res").textContent = ""; return; }
   const gan = ops.filter(o => o.resultado > 0).length, tot = ops.reduce((a, o) => a + o.resultado, 0);
   const lados = ["largo", "corto"].map(l => { const o = ops.filter(x => x.lado === l); return o.length ? `${l}s ${o.length} (${signo(o.reduce((a, x) => a + x.resultado, 0), 0, " $")})` : ""; }).filter(Boolean).join(" · ");
   $("ops-res").innerHTML = `${ops.length} operaciones · ${num(100 * gan / ops.length, 0)} % ganadoras · total <b class="${clase(tot)}">${signo(tot, 2, " $")}</b> · ${lados}`;
-  $("ops").innerHTML = `<table><thead><tr><th>Cripto</th><th>Lado</th><th>Entrada</th><th>Salida</th><th class="r">Días</th><th class="r">Resultado</th><th class="r">R</th><th>Motivo</th></tr></thead><tbody>` +
-    ops.map(o => { const dias = Math.round((new Date(o.salida_t) - new Date(o.entrada_t)) / 864e5);
+  const dur = o => Math.round((new Date(o.salida_t) - new Date(o.entrada_t)) / 864e5);
+  if (ordenOps.col) { const c = COLS_OPS.find(x => x.k === ordenOps.col), f = c.v;
+    ops.sort((a, b) => { const x = f(a), y = f(b); return (typeof x === "string" ? x.localeCompare(y, "es") : x - y) * ordenOps.dir; }); }
+  const th = c => { const act = ordenOps.col === c.k, fl = act ? (ordenOps.dir > 0 ? " ▲" : " ▼") : "";
+    return `<th class="${c.r ? "r " : ""}orden" data-k="${c.k}" aria-sort="${act ? (ordenOps.dir > 0 ? "ascending" : "descending") : "none"}" title="Ordenar">${c.t}${fl}</th>`; };
+  $("ops").innerHTML = `<table><thead><tr>${COLS_OPS.map(th).join("")}</tr></thead><tbody>` +
+    ops.map(o => { const dias = dur(o);
       return `<tr><td><b>${esc(o.simbolo.replace(/USDT$/, ""))}</b></td><td><span class="e ${o.lado}">${o.lado}</span></td><td>${fechaC(o.entrada_t)}</td><td>${fechaC(o.salida_t)}</td><td class="r mono">${dias}</td>
       <td class="r mono ${clase(o.resultado)}">${signo(o.resultado, 2, " $")}</td><td class="r mono ${clase(o.r)}">${signo(o.r, 2, "")}</td><td>${esc(o.motivo)}</td></tr>`; }).join("") + `</tbody></table>`;
 }
 
 document.querySelectorAll(".ley .ctrl:not(#ops-ctrl) button").forEach(b => b.onclick = () => { cartera = b.dataset.c; b.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); pintarTramos(); });
 $("ops-ctrl").querySelectorAll("button").forEach(b => b.onclick = () => { carteraOps = b.dataset.c; $("ops-ctrl").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); pintarOps(); });
+$("ops").addEventListener("click", e => { const t = e.target.closest("th[data-k]"); if (!t) return;
+  const c = COLS_OPS.find(x => x.k === t.dataset.k);
+  ordenOps = ordenOps.col === c.k ? {col: c.k, dir: -ordenOps.dir} : {col: c.k, dir: c.txt ? 1 : -1}; pintarOps(); });
 window.addEventListener("resize", () => { if (DATOS) Object.entries(DATOS.tramos).forEach(([k, tr]) => grafica($("g-" + k), tr)); });
 fetch("laboratorio.json", {cache: "no-cache"}).then(r => r.json()).then(d => {
   DATOS = d; $("gen").textContent = `frente a BTC y a ${d.azar} tiradas al azar · datos del ${fechaC(d.generado)}`;
