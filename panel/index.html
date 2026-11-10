@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Mesa · mesa de agentes</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23111827'/><ellipse cx='16' cy='18' rx='9' ry='5.5' fill='none' stroke='white' stroke-width='2.4'/><circle cx='16' cy='9' r='2.6' fill='%231baf7a'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect width='48' height='48' rx='13' fill='%230a0a0a'/><circle cx='24' cy='24' r='8.5' fill='none' stroke='white' stroke-width='3.4'/><circle cx='24' cy='24' r='2.2' fill='white'/><circle cx='24.0' cy='7.5' r='2.3' fill='white'/><circle cx='35.7' cy='12.3' r='2.3' fill='white'/><circle cx='40.5' cy='24.0' r='2.3' fill='white'/><circle cx='35.7' cy='35.7' r='2.3' fill='white'/><circle cx='24.0' cy='40.5' r='2.3' fill='white'/><circle cx='12.3' cy='35.7' r='2.3' fill='white'/><circle cx='7.5' cy='24.0' r='2.3' fill='white'/><circle cx='12.3' cy='12.3' r='2.3' fill='white'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,7 +35,7 @@ button{font:inherit;color:inherit}
 /* ---------- cabecera ---------- */
 .cab{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:center}
 .marca{display:flex;gap:16px;align-items:center}
-.logo{width:68px;height:68px;border-radius:18px;background:#0f172a;display:grid;place-items:center;flex:none;box-shadow:0 8px 20px rgba(15,23,42,.25)}
+.logo{width:68px;height:68px;border-radius:18px;background:#0a0a0a;display:grid;place-items:center;flex:none;box-shadow:0 8px 20px rgba(15,23,42,.25)}
 .logo svg{width:48px;height:48px}
 .marca .sub{margin-bottom:2px}
 .marca h1{margin:0;font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.035em;line-height:1}
@@ -541,10 +541,8 @@ const hm = t => new Date(t).toLocaleTimeString("es-ES", {hour:"2-digit", minute:
 const cripto = s => (s || "").replace(/USDT$/, "");
 const colCripto = s => { let h = 0; for (const c of cripto(s)) h = (h * 31 + c.charCodeAt(0)) % 997; return MERC_COL[h % MERC_COL.length]; };
 
-// logo propio: una mesa redonda vista desde arriba con 8 asientos
-const LOGO = (() => { let s = `<circle cx="24" cy="24" r="10.5" fill="#fff"/><circle cx="24" cy="24" r="4" fill="#0f172a"/>`;
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2; s += `<circle cx="${(24 + 17 * Math.cos(a)).toFixed(1)}" cy="${(24 + 17 * Math.sin(a)).toFixed(1)}" r="3.3" fill="${i === 0 ? "#22c55e" : "#fff"}"/>`; }
-  return s; })();
+// logo propio (v2, 10/11): mesa redonda vista desde arriba con 8 asientos, blanco sobre negro
+const LOGO = `<circle cx="24" cy="24" r="8.5" fill="none" stroke="#fff" stroke-width="3.4"/><circle cx="24" cy="24" r="2.2" fill="#fff"/><circle cx="24.0" cy="7.5" r="2.3" fill="#fff"/><circle cx="35.7" cy="12.3" r="2.3" fill="#fff"/><circle cx="40.5" cy="24.0" r="2.3" fill="#fff"/><circle cx="35.7" cy="35.7" r="2.3" fill="#fff"/><circle cx="24.0" cy="40.5" r="2.3" fill="#fff"/><circle cx="12.3" cy="35.7" r="2.3" fill="#fff"/><circle cx="7.5" cy="24.0" r="2.3" fill="#fff"/><circle cx="12.3" cy="12.3" r="2.3" fill="#fff"/>`;
 $("logo-svg").innerHTML = LOGO; $("logo-svg-2").innerHTML = LOGO;
 
 async function q(ruta) {

@@ -101,7 +101,7 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
 
 ## Panel (diseño v3, 09/11/2026, estilo "mesa de control" claro)
 - Inspirado en el panel de un vídeo de TikTok (GROK BOT) que gustó a Curti; no se copia marca ni logo
-  (logo propio: mesa redonda vista desde arriba con 8 asientos).
+  (logo propio: mesa redonda vista desde arriba con 8 asientos; v2 del 10/11: blanco sobre negro #0a0a0a, anillo + 8 puntos).
 - De arriba abajo: cabecera + 4 contadores del día con minigráfica acumulada (señales, descartadas,
   operaciones, bloqueadas) → barra del día 00–24 h con reloj, una marca por reunión (curva) y por operación,
   "día X de 7" → tarjeta principal con pestañas **En directo / Resumen 24 h**:
