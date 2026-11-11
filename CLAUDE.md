@@ -230,4 +230,15 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   ESCÉPTICO casi nunca dice PASA). En cortos rechaza tanto con RSI ~35 ("sobreventa") como con RSI ~45–50 ("neutral"):
   no deja hueco. El prompt del JEFE dice que "PASAR o ESPERAR es una buena decisión". Revisar el 16/11. De las 9
   cerradas, 7 habrían perdido (−2,3R bruto): de momento rechazar acertó.
+- **11/11/2026 ~07:45 Madrid: instrucciones de IA v2** (decidido por Curti, adelantando la revisión del 16/11).
+  Motivo: con v1 la IA rechazó 27 de 27 propuestas (JEFE PASAR y ESCÉPTICO PASA en todas) con excusas que se
+  contradicen (RSI 30–35 "sobreventa", RSI 45–48 "sin sobreventa"; volumen alto "rebote", bajo "sin convicción").
+  Las 19 ya evaluadas: 8 ganan, 10 pierden, 1 neutra, +11,2R bruto (≈ +8R neto). Pocas para concluir nada, pero
+  un filtro que rechaza el 100 % no mide. Cambios SOLO de instrucciones (ningún parámetro): `comun.MATEMATICA`
+  (con beneficio/riesgo ≥ 1,5 neto basta acertar 4 de 10; RIESGO ya filtra RSI extremo y estiramiento; "puede
+  rebotar", "falta confirmación", "volátil" no son motivos), ESCÉPTICO como auditor con `preocupacion` 0–100 y PASA
+  solo con motivo concreto, JEFE entra por defecto y pesa los motivos del escéptico, no su veredicto.
+  `esceptico.version` / `jefe.version` = 2 en cada propuesta (v1 = sin campo) para comparar el 16/11.
+  Alarma (`ciclo._contar_rechazo`, `ALARMA_RECHAZO_MIN`=6, `ALARMA_RECHAZO_PCT`=0,90): aviso en el chat una vez al
+  día si la IA rechaza ≥ 90 %. Contador en `estado.rechazo_ia`.
 - Scripts antiguos (`datos.py`, `bot.py`, `rotacion.py`) en Google Drive, carpeta "Bot criptos".

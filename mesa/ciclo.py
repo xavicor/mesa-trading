@@ -253,6 +253,8 @@ def _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, o
     mesa.decir("ESCÉPTICO", esceptico.mensaje(s, es), s, "pasa" if es["veredicto"] == "PASA" else "ok")
     j = jefe.decidir(ia, c, plan, n, se, es, btc_txt)
     mesa.decir("JEFE", jefe.mensaje(s, j), s, j["decision"].lower())
+    if con_ia:
+        _contar_rechazo(mesa, estado, t, j["decision"] in ("COMPRAR", "VENDER"))
     horas = config.ESPERA_TRAS_ESPERAR_H if j["decision"] == "ESPERAR" else config.ESPERA_TRAS_DEBATE_H
     estado.setdefault("enfriamiento", {})[s] = t + horas * 3_600_000
 
@@ -300,6 +302,22 @@ def _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, o
             if pid is not None:
                 alm.actualizar_propuesta(pid, dict(ejecutada=True))
     return 1
+
+
+def _contar_rechazo(mesa, estado, t, entra):
+    """Alarma: si la IA rechaza casi todo en un día, la mesa no está midiendo nada. Avisa una vez al día en el chat."""
+    dia = datetime.fromtimestamp(t / 1000, tz=timezone.utc).strftime("%Y-%m-%d")
+    r = estado.get("rechazo_ia")
+    if not r or r.get("dia") != dia:
+        r = estado["rechazo_ia"] = dict(dia=dia, debates=0, entra=0, avisado=False)
+    r["debates"] += 1
+    r["entra"] += 1 if entra else 0
+    rechazo = 1 - r["entra"] / r["debates"]
+    if r["debates"] >= config.ALARMA_RECHAZO_MIN and rechazo >= config.ALARMA_RECHAZO_PCT and not r["avisado"]:
+        r["avisado"] = True
+        mesa.decir("SISTEMA", f"Alarma: hoy la IA ha rechazado {r['debates'] - r['entra']} de {r['debates']} propuestas "
+                              f"({rechazo:.0%}). Un filtro que lo rechaza casi todo no aporta: revisar las instrucciones.",
+                   estado="alerta")
 
 
 def _donchian10(estado, datos, t, univ):

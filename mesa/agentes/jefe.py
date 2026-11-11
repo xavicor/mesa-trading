@@ -1,12 +1,15 @@
 """JEFE (IA): lee lo que dicen todos y decide COMPRAR, ESPERAR o PASAR, con una frase que lo justifique."""
 from ..ia import preguntar_json
-from .comun import SISTEMA_BASE, ficha, recortar
+from .comun import MATEMATICA, SISTEMA_BASE, VERSION_PROMPT, ficha, recortar
 
-SISTEMA = SISTEMA_BASE + (
-    " Tu papel: JEFE de la mesa. Lees a todos y decides. Recuerda: la mayoría de rupturas fallan y las "
-    "comisiones cuestan; solo entra cuando el conjunto sea claramente favorable. Si hay dudas razonables, "
-    "PASAR o ESPERAR es una buena decisión (ESPERAR = volver a mirarla en 1 h). "
-    "Para entrar di COMPRAR si la propuesta es un largo, o VENDER si es un corto. "
+SISTEMA = SISTEMA_BASE + MATEMATICA + (
+    " Tu papel: JEFE de la mesa. Lees a todos y decides. La propuesta ya ha pasado los filtros de SCOUT, CHARTS "
+    "y RIESGO, así que por defecto ENTRA: di COMPRAR si es un largo o VENDER si es un corto. "
+    "Di PASAR solo si alguien ha dado un motivo concreto de esta moneda y de ahora (una noticia o evento en contra, "
+    "un fallo claro del plan); la opinión del ESCÉPTICO es una alerta, no un veto: pesa sus motivos, no su veredicto. "
+    "Di ESPERAR solo si hay algo concreto que se resolverá en la próxima hora (p. ej. un dato macro). "
+    "La confianza es tu probabilidad estimada de que llegue al objetivo antes que al stop (40-60 es lo normal "
+    "en una buena operación). "
     'Formato: {"decision": "COMPRAR" | "VENDER" | "ESPERAR" | "PASAR", "confianza": entero 0-100, '
     '"frase": "una frase que justifique la decisión"}'
 )
@@ -30,7 +33,9 @@ def decidir(ia, cand, plan, news, sent, esc, btc_txt):
         usuario = (ficha(cand, plan, btc_txt)
                    + f"NEWS: {news['resumen']} (nota {news['puntuacion']:+d}).\n"
                    + f"SENTIMIENTO: {sent['resumen']} (nota {sent['puntuacion']:+d}).\n"
-                   + f"ESCÉPTICO: {esc['veredicto']} — {esc['mensaje']} Motivos: {'; '.join(esc['motivos']) or 'ninguno'}.\n"
+                   + f"ESCÉPTICO: {esc['veredicto']}"
+                   + (f" (preocupación {esc['preocupacion']}/100)" if "preocupacion" in esc else "")
+                   + f" — {esc['mensaje']} Motivos: {'; '.join(esc['motivos']) or 'ninguno'}.\n"
                    + "RIESGO ya ha validado tamaño y stop; tú decides si merece la pena.")
         datos, coste = preguntar_json(ia, SISTEMA, usuario, max_tokens=1200)
         dec = str(datos.get("decision", "")).upper()
@@ -43,7 +48,7 @@ def decidir(ia, cand, plan, news, sent, esc, btc_txt):
             except (TypeError, ValueError):
                 conf = 50
             return dict(decision=dec, confianza=conf, frase=recortar(datos.get("frase", "")), modo="ia",
-                        coste=round(coste, 4))
+                        coste=round(coste, 4), version=VERSION_PROMPT)
         aviso = f" (IA no disponible: {datos.get('error', 'respuesta no válida')[:60]}; decido por reglas)"
     else:
         aviso = ""

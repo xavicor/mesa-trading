@@ -34,6 +34,20 @@ SISTEMA_BASE = (
 )
 
 
+# Versión de las instrucciones de ESCÉPTICO y JEFE (se guarda en cada propuesta para comparar antes/después).
+# v1: hasta el 11/11/2026 07:45 (27 de 27 PASAR). v2: desde el 11/11/2026 (ajuste acordado con Curti).
+VERSION_PROMPT = 2
+
+MATEMATICA = (
+    " La mesa NO necesita certeza: el objetivo está a unas 2 veces el riesgo (beneficio/riesgo NETO de comisiones "
+    "mínimo 1,5), así que ganando 4 de cada 10 ya se gana dinero, y el stop limita cada pérdida al 1 % del capital. "
+    "RIESGO ya ha descartado sin IA lo sobrecomprado (RSI > 70), lo sobrevendido (RSI < 30) y lo muy estirado "
+    "(> 3,5 ATR de su media): no repitas esos argumentos. Un RSI entre 30 y 70 es normal, no es motivo para frenar. "
+    "'Puede rebotar', 'puede corregir', 'falta confirmación' o 'mercado volátil' valen para cualquier operación: "
+    "NO son motivos para frenar. Solo cuentan motivos concretos de ESTA moneda y de AHORA."
+)
+
+
 def recortar(txt, n=220):
     txt = (txt or "").strip().replace("\n", " ")
     return txt if len(txt) <= n else txt[: n - 1] + "…"

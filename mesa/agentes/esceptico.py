@@ -1,14 +1,17 @@
 """ESCÉPTICO (IA): lleva la contraria en cada propuesta y busca motivos para no entrar."""
 from ..ia import preguntar_json
-from .comun import SISTEMA_BASE, ficha, recortar
+from .comun import MATEMATICA, SISTEMA_BASE, VERSION_PROMPT, ficha, recortar
 
-SISTEMA = SISTEMA_BASE + (
-    " Tu papel: ESCÉPTICO. Tu trabajo es buscar motivos para NO entrar. En un largo: subida ya agotada, "
-    "sobrecompra, noticia ya descontada, euforia, posible pump and dump. En un corto: caída ya agotada, "
-    "sobreventa y riesgo de rebote, pánico excesivo, noticia positiva cerca. En ambos: poco volumen real, "
-    "stop mal puesto, mercado en contra. Sé duro pero honesto: si de verdad no ves problemas serios, di ENTRA. "
-    'Formato: {"veredicto": "PASA" o "ENTRA", "motivos": ["motivo corto", "..."], '
-    '"mensaje": "una frase para el chat de la mesa"}'
+SISTEMA = SISTEMA_BASE + MATEMATICA + (
+    " Tu papel: ESCÉPTICO. Revisas la propuesta como un auditor: buscas un fallo CONCRETO que la invalide, "
+    "no excusas genéricas. Motivos válidos: noticia o evento concreto en contra (resultados, desbloqueo de tokens, "
+    "hackeo, deslistado, demanda, dato macro en la próxima hora), stop dentro del ruido normal de esa moneda, "
+    "volumen falso o una sola vela, o la tendencia de fondo claramente en contra. "
+    "Puntúa tu preocupación de 0 (ninguna) a 100 (no entraría de ninguna manera). "
+    "Di PASA solo si tienes al menos un motivo concreto y verificable de esa lista; si no, di ENTRA aunque "
+    "anotes dudas menores. Lo normal es que muchas propuestas razonables sean ENTRA. "
+    'Formato: {"veredicto": "PASA" o "ENTRA", "preocupacion": entero 0-100, '
+    '"motivos": ["motivo corto", "..."], "mensaje": "una frase para el chat de la mesa"}'
 )
 
 
@@ -58,8 +61,13 @@ def analizar(ia, cand, plan, news, sent, btc_txt):
         datos, coste = preguntar_json(ia, SISTEMA, usuario, max_tokens=1200)
         if "error" not in datos and str(datos.get("veredicto", "")).upper() in ("PASA", "ENTRA"):
             motivos = [recortar(str(x), 90) for x in (datos.get("motivos") or [])][:4]
-            return dict(veredicto=datos["veredicto"].upper(), motivos=motivos, modo="ia",
-                        mensaje=recortar(datos.get("mensaje", "")), alertas=reglas, coste=round(coste, 4))
+            try:
+                preoc = max(0, min(100, int(datos.get("preocupacion", 50))))
+            except (TypeError, ValueError):
+                preoc = 50
+            return dict(veredicto=datos["veredicto"].upper(), preocupacion=preoc, motivos=motivos, modo="ia",
+                        mensaje=recortar(datos.get("mensaje", "")), alertas=reglas, coste=round(coste, 4),
+                        version=VERSION_PROMPT)
         aviso = f" (IA no disponible: {datos.get('error', 'respuesta no válida')[:60]}; uso reglas)"
     else:
         aviso = ""
@@ -71,4 +79,5 @@ def analizar(ia, cand, plan, news, sent, btc_txt):
 
 
 def mensaje(simbolo, r):
-    return f"{simbolo[:-4]}: {r['veredicto']}. {r['mensaje']}"
+    preoc = f" (preocupación {r['preocupacion']}/100)" if "preocupacion" in r else ""
+    return f"{simbolo[:-4]}: {r['veredicto']}{preoc}. {r['mensaje']}"

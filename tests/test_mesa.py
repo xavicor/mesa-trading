@@ -444,3 +444,74 @@ class TestAvisos(unittest.TestCase):
         with mock.patch.object(avisos, "TELEFONO", ""), mock.patch.object(avisos, "APIKEY", ""):
             self.assertFalse(avisos.enviar("hola"))
 
+
+
+class TestInstruccionesV2(unittest.TestCase):
+    """Ajuste del 11/11/2026: la IA v1 rechazó 27 de 27 propuestas."""
+
+    def test_prompts_sin_sesgo_a_pasar(self):
+        from mesa.agentes import esceptico, jefe
+        self.assertNotIn("buena decisión", jefe.SISTEMA)
+        self.assertNotIn("la mayoría de rupturas fallan", jefe.SISTEMA)
+        for txt in (jefe.SISTEMA, esceptico.SISTEMA):
+            self.assertIn("4 de cada 10", txt)
+            self.assertIn("NO son motivos para frenar", txt)
+        self.assertIn("preocupacion", esceptico.SISTEMA)
+
+    def _ia_falsa(self, respuesta):
+        class IAFalsa:
+            def disponible(self):
+                return True
+        return IAFalsa(), respuesta
+
+    def test_esceptico_y_jefe_guardan_version_y_preocupacion(self):
+        from mesa.agentes import esceptico, jefe
+        cand = dict(simbolo="ARBUSDT", cambio_1h=-0.01, cambio_4h=-0.03, cambio_24h=-0.05, vol_ratio=2.0, motivo="prueba")
+        plan = dict(lado="corto", entrada=1.0, stop=1.02, objetivo=0.96, rr=2.0,
+                    tec=dict(rsi=45, dist_ema50_atr=-1.0, tendencia="bajista", mecha_sup=0.1, mecha_inf=0.1))
+        nota = dict(resumen="nada", puntuacion=0)
+        ia = self._ia_falsa(None)[0]
+        with mock.patch.object(esceptico, "preguntar_json",
+                               return_value=({"veredicto": "entra", "preocupacion": 30, "motivos": ["menor"], "mensaje": "ok"}, 0.001)):
+            es = esceptico.analizar(ia, cand, plan, nota, nota, "")
+        self.assertEqual((es["veredicto"], es["preocupacion"], es["version"]), ("ENTRA", 30, 2))
+        self.assertIn("preocupación 30/100", esceptico.mensaje("ARBUSDT", es))
+        with mock.patch.object(jefe, "preguntar_json",
+                               return_value=({"decision": "VENDER", "confianza": 50, "frase": "plan válido"}, 0.001)) as m:
+            j = jefe.decidir(ia, cand, plan, nota, nota, es, "")
+        self.assertEqual((j["decision"], j["version"]), ("VENDER", 2))
+        self.assertIn("preocupación 30/100", m.call_args[0][2])
+
+    def test_alarma_rechazo_una_vez_al_dia(self):
+        from mesa import ciclo
+
+        class Mesa:
+            def __init__(self):
+                self.msgs = []
+
+            def decir(self, agente, texto, simbolo=None, estado="activo"):
+                self.msgs.append((agente, texto))
+        mesa, estado, t = Mesa(), {}, 1794355200000
+        for _ in range(5):
+            ciclo._contar_rechazo(mesa, estado, t, False)
+        self.assertEqual(mesa.msgs, [])                      # menos de 6 debates: no juzga
+        ciclo._contar_rechazo(mesa, estado, t, False)
+        self.assertEqual(len(mesa.msgs), 1)
+        self.assertIn("6 de 6", mesa.msgs[0][1])
+        ciclo._contar_rechazo(mesa, estado, t, False)
+        self.assertEqual(len(mesa.msgs), 1)                  # solo una vez al día
+        ciclo._contar_rechazo(mesa, estado, t + 86_400_000, True)
+        self.assertEqual(estado["rechazo_ia"]["debates"], 1) # día nuevo, contador nuevo
+
+    def test_sin_alarma_si_entra_lo_suficiente(self):
+        from mesa import ciclo
+
+        class Mesa:
+            msgs = []
+
+            def decir(self, *a, **k):
+                self.msgs.append(a)
+        mesa, estado = Mesa(), {}
+        for i in range(8):
+            ciclo._contar_rechazo(mesa, estado, 1794355200000, i == 0)  # 7 de 8 rechazadas = 88 %
+        self.assertEqual(mesa.msgs, [])
