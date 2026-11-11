@@ -138,6 +138,17 @@ button{font:inherit;color:inherit}
 .cas.cupo{border-color:#fcd34d;background:#fffbeb;color:var(--ambar)}
 @keyframes entra{from{transform:scale(.6);opacity:0}}
 .limites{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.ir{cursor:pointer;border-radius:10px;transition:background .15s}
+.ir:hover,.ir:focus-visible{background:#f2f5fa;outline:none}
+.destello{animation:destello 1.6s ease-out}
+@keyframes destello{0%{box-shadow:0 0 0 3px var(--fut)}100%{box-shadow:0 0 0 3px transparent}}
+.abiertas{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;margin:10px 0}
+.abiertas:empty{display:none}
+.abiertas .eti{margin-right:4px}
+.abiertas .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #e3e7ef;border-radius:999px;padding:5px 11px;font-size:12.5px;background:#fff;cursor:pointer;font-family:inherit;color:var(--tinta)}
+.abiertas .chip:hover{background:#f2f5fa}
+.abiertas .chip .mono{font-family:"JetBrains Mono",monospace;font-weight:600}
+.abiertas .chip.d10{color:var(--tinta-2)}
 .lim{display:flex;gap:8px;align-items:center;font-size:11.5px;color:var(--tinta-2)}
 .lim .barra{width:70px;height:5px;border-radius:5px;background:#eceff5;overflow:hidden}
 .lim .barra i{display:block;height:100%;border-radius:5px;background:var(--ambar)}
@@ -339,12 +350,14 @@ dialog.ayuda::backdrop{background:rgba(15,23,42,.45)}
       </div>
     </div>
     <div class="caja cont" aria-label="Actividad de hoy">
-      <div><div class="eti">señales</div><div class="n cifra" id="k-sen">0</div><svg id="sp-sen" preserveAspectRatio="none"></svg></div>
-      <div><div class="eti">descartadas</div><div class="n gris cifra" id="k-des">0</div><svg id="sp-des" preserveAspectRatio="none"></svg></div>
-      <div><div class="eti">operaciones</div><div class="n verde cifra" id="k-ops">0</div><svg id="sp-ops" preserveAspectRatio="none"></svg></div>
-      <div><div class="eti">bloqueadas</div><div class="n rojo cifra" id="k-blo">0</div><svg id="sp-blo" preserveAspectRatio="none"></svg></div>
+      <div class="ir" data-ir="sec-reg" role="link" tabindex="0" title="Ver el registro de órdenes"><div class="eti">señales</div><div class="n cifra" id="k-sen">0</div><svg id="sp-sen" preserveAspectRatio="none"></svg></div>
+      <div class="ir" data-ir="sec-reg" role="link" tabindex="0" title="Ver el registro de órdenes"><div class="eti">descartadas</div><div class="n gris cifra" id="k-des">0</div><svg id="sp-des" preserveAspectRatio="none"></svg></div>
+      <div class="ir" data-ir="sec-pos" role="link" tabindex="0" title="Ver las posiciones abiertas"><div class="eti">operaciones</div><div class="n verde cifra" id="k-ops">0</div><svg id="sp-ops" preserveAspectRatio="none"></svg></div>
+      <div class="ir" data-ir="sec-reg" role="link" tabindex="0" title="Ver el registro de órdenes"><div class="eti">bloqueadas</div><div class="n rojo cifra" id="k-blo">0</div><svg id="sp-blo" preserveAspectRatio="none"></svg></div>
     </div>
   </header>
+
+  <section class="caja abiertas" id="abiertas" aria-label="Posiciones abiertas ahora"></section>
 
   <section class="dia" aria-label="Hoy">
     <span class="vivo" id="vivo"><b></b><span>en vivo 24/7</span></span>
@@ -404,7 +417,7 @@ dialog.ayuda::backdrop{background:rgba(15,23,42,.45)}
         <div class="resul-g">
           <div class="series"><div style="color:var(--spot)">Spot</div><div style="color:var(--fut)">Futuros x5</div><div style="color:var(--btc)">Mantener BTC</div><div class="acierto" id="acierto">acierto —</div></div>
           <div id="grafica"><svg id="svg" role="img" aria-label="Valor de las carteras y de mantener BTC"></svg><div class="tip" id="tip"></div></div>
-          <div class="valores" id="valores"></div>
+          <div class="valores ir" id="valores" data-ir="sec-pos" role="link" tabindex="0" title="Ver las posiciones abiertas"></div>
         </div>
         <div class="horas">
           <div><div class="eti" style="margin-bottom:6px">por hora · hoy</div><div class="ley"><i style="background:var(--verde-2)"></i>operadas<br><i style="background:var(--rojo)"></i>frenadas</div></div>
@@ -429,21 +442,21 @@ dialog.ayuda::backdrop{background:rgba(15,23,42,.45)}
     <div class="eti d10-sub">operaciones cerradas</div><div id="d10-ops"></div>
   </section>
 
-  <section class="caja registro" aria-label="Registro de órdenes">
+  <section class="caja registro" id="sec-reg" aria-label="Registro de órdenes">
     <div class="reg-cab"><span class="eti">registro de órdenes</span><span class="peq" id="reg-n">cada señal se revisa · solo entran las limpias</span></div>
     <div id="registro"></div>
     <button class="btn mas" id="mas" hidden>Ver más</button>
   </section>
 
   <div class="dos-col">
-    <section class="caja bloque" aria-label="Posiciones abiertas"><h2>Posiciones abiertas</h2><div id="posiciones"></div></section>
+    <section class="caja bloque" id="sec-pos" aria-label="Posiciones abiertas"><h2>Posiciones abiertas</h2><div id="posiciones"></div></section>
     <section class="caja bloque" aria-label="Dónde está el dinero"><h2>Dónde está el dinero</h2><div class="reparto"><div class="dona" id="dona"></div><div class="leyenda-r" id="reparto"></div></div></section>
   </div>
   <div class="dos-col">
     <section class="caja bloque" aria-label="Riesgo"><h2>Riesgo y caída máxima</h2><div class="stats" id="stats"></div><div class="stats" id="caidas"></div></section>
     <section class="caja bloque" aria-label="Qué aporta cada agente"><h2>Qué aporta cada agente <span>cuando se sabe qué habría pasado</span></h2><div id="aporte"></div></section>
   </div>
-  <section class="caja bloque" aria-label="Historial de operaciones"><h2>Historial de operaciones</h2><div class="scroll" id="operaciones"></div></section>
+  <section class="caja bloque" id="sec-hist" aria-label="Historial de operaciones"><h2>Historial de operaciones</h2><div class="scroll" id="operaciones"></div></section>
   <section class="caja bloque" aria-label="Propuestas debatidas"><h2>Propuestas debatidas <span>también las que no se hicieron</span></h2><div class="scroll" id="propuestas"></div></section>
   <section class="caja bloque">
     <details class="chat-caja" id="chat-caja">
@@ -550,6 +563,16 @@ async function q(ruta) {
   if (!r.ok) throw new Error(`no se pudo leer ${ruta.split("?")[0]} (${r.status})`);
   return r.json();
 }
+
+/* ---------- ir a una sección al pulsar una tarjeta ---------- */
+function irA(id) {
+  const el = $(id); if (!el) return;
+  el.scrollIntoView({behavior: "smooth", block: "start"});
+  el.classList.remove("destello"); void el.offsetWidth; el.classList.add("destello");
+}
+document.addEventListener("click", ev => { const t = ev.target.closest("[data-ir]"); if (t) irA(t.dataset.ir); });
+document.addEventListener("keydown", ev => { if (ev.key !== "Enter" && ev.key !== " ") return;
+  const t = ev.target.closest?.("[data-ir]"); if (t && t.tagName !== "BUTTON") { ev.preventDefault(); irA(t.dataset.ir); } });
 
 /* ---------- contador animado ---------- */
 function contar(id, v) {
@@ -729,8 +752,8 @@ function pintarPuerta(evHoy, e) {
   const nPos = Object.keys(e.posiciones || {}).length + (Array.isArray(e.futuros?.posiciones) ? e.futuros.posiciones.length : Object.keys(e.futuros?.posiciones || {}).length);
   const deb = Object.values(e.gasto_ia?.debates_dia || {}).at(-1) ?? 0;
   const gasto = e.gasto_ia?.total_usd || 0;
-  const lim = (n, v, max, txt) => `<div class="lim">${n}<div class="barra"><i style="width:${Math.min(100, v / max * 100)}%"></i></div><b>${txt}</b></div>`;
-  $("limites").innerHTML = lim("pérdida del día", perd, PERDIDA_DIA_MAX, `${num(perd, 1)} % / ${PERDIDA_DIA_MAX} %`) + lim("posiciones", nPos, MAX_POS, `${nPos} / ${MAX_POS}`) +
+  const lim = (n, v, max, txt, ir) => `<div class="lim${ir ? " ir" : ""}"${ir ? ` data-ir="${ir}" role="link" tabindex="0" title="Ver las posiciones abiertas"` : ""}>${n}<div class="barra"><i style="width:${Math.min(100, v / max * 100)}%"></i></div><b>${txt}</b></div>`;
+  $("limites").innerHTML = lim("pérdida del día", perd, PERDIDA_DIA_MAX, `${num(perd, 1)} % / ${PERDIDA_DIA_MAX} %`) + lim("posiciones", nPos, MAX_POS, `${nPos} / ${MAX_POS} →`, "sec-pos") +
     lim("debates IA", deb, DEBATES_DIA, `${deb} / ${DEBATES_DIA}`) + lim("gasto Grok", gasto, PRESUPUESTO_IA, `${num(gasto, 2)} $ / ${PRESUPUESTO_IA} $`) + `<div class="lim">BTC <b style="color:${e.mercado_ok ? "var(--verde)" : "var(--rojo)"}">${e.mercado_ok ? "alcista" : "bajista"}</b></div>`;
 }
 
@@ -879,10 +902,25 @@ function pintarRiesgo(ops) {
   $("caidas").innerHTML = `<div><span>Caída máx. spot</span><b class="${dd("valor") > 0 ? "down" : ""}">${dd("valor") > 0 ? "−" : ""}${num(dd("valor"))} %</b></div><div><span>Caída máx. futuros</span><b class="${dd("futuros") > 0 ? "down" : ""}">${dd("futuros") > 0 ? "−" : ""}${num(dd("futuros"))} %</b></div>
     <div><span>Caída máx. BTC</span><b class="${dd("btc") > 0 ? "down" : ""}">${dd("btc") > 0 ? "−" : ""}${num(dd("btc"))} %</b></div><div><span>Riesgo por operación</span><b>1 %</b></div>`;
 }
-function pintarPosiciones(e) {
+function filasPosiciones(e) {
   const filas = [], f = e.futuros || {};
   for (const [s, p] of Object.entries(e.posiciones || {})) filas.push({s, p, c: "Spot", lado: "largo", a: (e.precios_pos || {})[s] ?? p.ultimo});
   for (const [s, p] of Object.entries(posFut(f))) filas.push({s, p, c: `Futuros x${p.apalancamiento}`, lado: p.lado, a: (f.precios_pos || {})[s] ?? p.ultimo});
+  return filas;
+}
+function pintarAbiertas(e) {
+  const filas = filasPosiciones(e), d = e.donchian10 || {};
+  const nD10 = Object.keys(d.futuros?.pos || {}).length + Object.keys(d.spot?.pos || {}).length;
+  if (!filas.length && !nD10) { $("abiertas").innerHTML = ""; return; }
+  $("abiertas").innerHTML = `<span class="eti">abiertas ahora</span>` +
+    (filas.length ? filas.map(({s, p, c, lado, a}) => { const k = lado === "largo" ? 1 : -1;
+      const r = c === "Spot" ? p.cantidad * a - p.coste : k * p.cantidad * (a - p.entrada) - (p.financiacion || 0) - (p.comision_entrada || 0);
+      return `<button class="chip" data-ir="sec-pos" title="Ver la posición"><b>${cripto(s)}</b> ${lado} · ${c === "Spot" ? "spot" : "x" + p.apalancamiento} <span class="mono ${clase(r)}">${signo(r, 2, " $")}</span></button>`; }).join("")
+      : `<span class="peq">la mesa no tiene ninguna</span>`) +
+    (nD10 ? `<button class="chip d10" data-ir="d10" title="Ver la cartera donchian10">donchian10 · ${nD10} abierta${nD10 === 1 ? "" : "s"} →</button>` : "");
+}
+function pintarPosiciones(e) {
+  const filas = filasPosiciones(e);
   if (!filas.length) { $("posiciones").innerHTML = `<div class="vacio">Ninguna. Todo en liquidez: la mesa espera una entrada limpia.</div>`; return; }
   $("posiciones").innerHTML = `<div class="scroll"><table><thead><tr><th>Cripto</th><th class="r">Entrada</th><th class="r">Ahora</th><th class="r">Stop</th><th class="r">Objetivo</th><th class="r">Resultado</th></tr></thead><tbody>` +
     filas.map(({s, p, c, lado, a}) => { const k = lado === "largo" ? 1 : -1;
@@ -1034,7 +1072,7 @@ async function refrescar() {
     cache = {...cache, estado: e, hoy, agentes, evHoy, ev24, chat24};
     pintarCabecera(e, evHoy); pintarDia(); pintarAgentes(agentes, hoy); pintarCentro(evHoy, e); pintarPuerta(evHoy, e);
     pintarGrafica(); pintarValores(); pintarCubos(evHoy); pintarRegistro();
-    pintarReparto(e); pintarRiesgo(ops); pintarPosiciones(e); pintarAporte(props); pintarOperaciones(ops); pintarPropuestas(props); pintarD10(e);
+    pintarReparto(e); pintarRiesgo(ops); pintarPosiciones(e); pintarAbiertas(e); pintarAporte(props); pintarOperaciones(ops); pintarPropuestas(props); pintarD10(e);
     if (cache.recap) pintarRecap();
     if (cambian) cargarMercados(); else pintarMercados();
     await cargarChat(false);

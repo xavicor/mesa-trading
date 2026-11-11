@@ -121,6 +121,10 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   aporte de agentes, historial, propuestas y chat completo. Ayuda en un diálogo.
   La ayuda empieza por "Quién es quién" (09/11): cada agente con apodo sencillo, etiqueta reglas/IA,
   aclaración de que el ✓ de la puerta de riesgo no es una compra, y un "Resumen rápido" para explicarlo a otros.
+- **Franja «Abiertas ahora»** (11/11, `pintarAbiertas`, bajo los contadores): una pastilla por posición de la mesa
+  (cripto, lado, cartera, resultado en $) y otra con las abiertas de donchian10. **Tarjetas que llevan a su sección**
+  (`data-ir` + `irA`, destello naranja al llegar): pastillas y contador «operaciones», límite «posiciones» y valores
+  del resultado → `#sec-pos`; señales/descartadas/bloqueadas → `#sec-reg`; pastilla donchian10 → `#d10`.
 - Tablas con desplazamiento (`.scroll`): encabezados fijos (sticky).
 - **Ordenar tablas** (10/11): `panel/ordenar.js`, cargado en `index.html` y `laboratorio.html`. Cualquier `<table>` con
   `<thead>` se ordena al pulsar la cabecera: 1.er clic números/fechas de mayor a menor (texto A→Z), 2.º al revés; vacías al
