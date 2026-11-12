@@ -521,6 +521,15 @@ dialog.ayuda::backdrop{background:rgba(15,23,42,.45)}
 const SUPABASE_URL = "https://kjnsxmhjupvywhxmcutt.supabase.co";
 const SUPABASE_CLAVE_PUBLICA = "sb_publishable_wtKjgj0HYoCEya6s9f18gQ_25rTmCbr";
 const SALDO_INICIAL = 1000, DIAS_PRUEBA = 7, PERDIDA_DIA_MAX = 3, MAX_POS = 4, DEBATES_DIA = 12, PRESUPUESTO_IA = 9, COSTE_IDA_VUELTA = 0.003;
+// Gasto REAL de Grok: el bot solo estima (tokens × precio de lista, sin contar el uso gratis de xAI).
+// Ancla tomada de la consola de xAI el 12/11/2026 20:55 Madrid: 0,91 $ cobrados, 4,11 $ de saldo,
+// cuando la estimación del bot iba por 2,90349 $. Desde ahí todo se cobra: real = 0,91 + lo estimado después.
+// Al recargar o al comprobar la consola, actualizar estos tres valores.
+const XAI_ANCLA = {estimado: 2.90349, real: 0.91, saldo: 4.11};
+function grokReal(e) {
+  const extra = Math.max(0, (e.gasto_ia?.total_usd || 0) - XAI_ANCLA.estimado);
+  return {gastado: XAI_ANCLA.real + extra, queda: Math.max(0, XAI_ANCLA.saldo - extra), total: XAI_ANCLA.real + XAI_ANCLA.saldo};
+}
 const AGENTES = ["SCOUT","CHARTS","NEWS","SENTIMIENTO","ESCÉPTICO","RIESGO","JEFE","EJECUCIÓN"];
 // [color fuerte, fondo pastel, borde]
 const COL = {SCOUT:["#0891b2","#ecfeff","#a5f3fc"],CHARTS:["#7c3aed","#f5f3ff","#ddd6fe"],NEWS:["#2563eb","#eff6ff","#bfdbfe"],SENTIMIENTO:["#db2777","#fdf2f8","#fbcfe8"],
@@ -629,10 +638,10 @@ function pintarCabecera(e, evHoy) {
   chispa("sp-blo", acumulada(porHora(evHoy, x => x.tipo === "bloq")), "#e11d48");
   const mins = e.ultimo_ciclo_ms ? Math.round((Date.now() - e.ultimo_ciclo_ms) / 60000) : null, vivo = mins != null && mins <= 40;
   $("vivo").className = "vivo" + (vivo ? "" : " parada"); $("vivo").lastChild.textContent = vivo ? "en vivo 24/7" : "parada";
-  $("vivo").title = mins == null ? "Sin datos todavía" : `Última reunión hace ${mins} min · ${e.modo_ia === "xai" ? "IA: Grok" : "modo reglas"} · gasto IA ${num(e.gasto_ia?.total_usd || 0)} de 5 $`;
+  $("vivo").title = mins == null ? "Sin datos todavía" : `Última reunión hace ${mins} min · ${e.modo_ia === "xai" ? "IA: Grok" : "modo reglas"} · Grok: gastado ≈ ${num(grokReal(e).gastado, 2)} $, quedan ≈ ${num(grokReal(e).queda, 2)} $`;
   if (e.inicio_ms) { const d = Math.min(DIAS_PRUEBA, Math.floor((Date.now() - e.inicio_ms) / 864e5) + 1); $("semana").innerHTML = `<span class="solo-ancho">semana de prueba · </span><b>día ${d} de ${DIAS_PRUEBA}</b>`; }
   $("asa").textContent = `simulación · BTC ${e.mercado_ok ? "alcista: busca subidas" : "bajista: busca cortos"}`;
-  $("pie").textContent = `${e.ciclos || 0} reuniones desde el inicio · última hace ${mins ?? "—"} min · gasto IA ${num(e.gasto_ia?.total_usd || 0)} de 5 $ · se actualiza sola.`;
+  $("pie").textContent = `${e.ciclos || 0} reuniones desde el inicio · última hace ${mins ?? "—"} min · Grok: gastado ≈ ${num(grokReal(e).gastado, 2)} $, quedan ≈ ${num(grokReal(e).queda, 2)} $ · se actualiza sola.`;
 }
 
 /* ---------- barra del día ---------- */
@@ -751,10 +760,10 @@ function pintarPuerta(evHoy, e) {
   const vd = e.valor_inicio_dia ? (e.valor / e.valor_inicio_dia - 1) * 100 : 0, perd = Math.max(0, -vd);
   const nPos = Object.keys(e.posiciones || {}).length + (Array.isArray(e.futuros?.posiciones) ? e.futuros.posiciones.length : Object.keys(e.futuros?.posiciones || {}).length);
   const deb = Object.values(e.gasto_ia?.debates_dia || {}).at(-1) ?? 0;
-  const gasto = e.gasto_ia?.total_usd || 0;
+  const gr = grokReal(e);
   const lim = (n, v, max, txt, ir) => `<div class="lim${ir ? " ir" : ""}"${ir ? ` data-ir="${ir}" role="link" tabindex="0" title="Ver las posiciones abiertas"` : ""}>${n}<div class="barra"><i style="width:${Math.min(100, v / max * 100)}%"></i></div><b>${txt}</b></div>`;
   $("limites").innerHTML = lim("pérdida del día", perd, PERDIDA_DIA_MAX, `${num(perd, 1)} % / ${PERDIDA_DIA_MAX} %`) + lim("posiciones", nPos, MAX_POS, `${nPos} / ${MAX_POS} →`, "sec-pos") +
-    lim("debates IA", deb, DEBATES_DIA, `${deb} / ${DEBATES_DIA}`) + lim("gasto Grok", gasto, PRESUPUESTO_IA, `${num(gasto, 2)} $ / ${PRESUPUESTO_IA} $`) + `<div class="lim">BTC <b style="color:${e.mercado_ok ? "var(--verde)" : "var(--rojo)"}">${e.mercado_ok ? "alcista" : "bajista"}</b></div>`;
+    lim("debates IA", deb, DEBATES_DIA, `${deb} / ${DEBATES_DIA}`) + lim("Grok (real aprox.)", gr.gastado, gr.total, `${num(gr.gastado, 2)} $ · quedan ${num(gr.queda, 2)} $`) + `<div class="lim">BTC <b style="color:${e.mercado_ok ? "var(--verde)" : "var(--rojo)"}">${e.mercado_ok ? "alcista" : "bajista"}</b></div>`;
 }
 
 /* ---------- resultado ---------- */

@@ -13,6 +13,10 @@ Propietario: Curti. Todo en español (código, mensajes, documentación).
 - **IA**: xAI/Grok (Responses API, herramientas `web_search` y `x_search`). Sin clave o sin presupuesto → "modo reglas".
   Tope `PRESUPUESTO_IA_USD` = 9 $ (09/11: el día 1 gastó 1,19 $ con 8 debates; Curti recarga ~4 $ en xAI antes del
   jueves 12/11). Si el saldo de xAI se acaba antes, cada agente cae a reglas y lo dice en el chat.
+  **Gasto real en el panel** (12/11): el bot solo ESTIMA (tokens × precio de lista; no sabe del uso gratis de xAI ni
+  lee su facturación). El panel convierte con `XAI_ANCLA` (consola de xAI 12/11 20:55: 0,91 $ cobrados, 4,11 $ de
+  saldo, estimación del bot 2,90349 $): real ≈ 0,91 + lo estimado después; saldo ≈ 4,11 − lo estimado después.
+  Actualizar `XAI_ANCLA` en `panel/index.html` cada vez que Curti recargue o se mire la consola.
 - **Historial de git**: el 09/11 se reescribió para que los 9 commits con autor/committer «Claude» pasen a xavicor
   (push forzado, contenido idéntico). Commits siempre con autor xavicor <xavicor@users.noreply.github.com> y sin
   líneas de atribución.
@@ -111,7 +115,7 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
     8 agentes (icono, papel, métrica, nº de mensajes hoy; clic = filtra el chat). Cables SVG animados
     (se resaltan los agentes activos y al pasar el ratón; ocultos < 1020 px). Debajo: descartadas con anillo,
     puerta de riesgo (✓ pasa a debate, ✕ descartada, ámbar = bloqueada) y límites (pérdida del día, posiciones,
-    debates IA, gasto Grok de 5 $, BTC), resultado (gráfica 3 líneas + $ por cartera, caída y pastilla "frente a BTC") y
+    debates IA, Grok real aprox. con lo que queda de saldo, BTC), resultado (gráfica 3 líneas + $ por cartera, caída y pastilla "frente a BTC") y
     cubos por hora (operadas / frenadas).
   - Resumen 24 h: resultado de spot+futuros frente a 2.000 en BTC, "a mano 8 h/día vs 24/7", bloqueadas,
     trabajo por agente (mensajes 24 h).
