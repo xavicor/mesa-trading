@@ -391,18 +391,20 @@ class TestFiltroTarde(unittest.TestCase):
 
 
 class TestRepartoCupo(unittest.TestCase):
-    def test_un_debate_cada_3_horas(self):
+    def test_un_debate_cada_2_horas(self):
         from datetime import datetime, timezone
         with mock.patch.object(config, "IA_PROVEEDOR", "xai"):
             i = ia_mod.IA({})
             hoy = datetime.now(timezone.utc).replace(hour=1)
             self.assertTrue(i.cupo_disponible(hoy))
             i.contar_debate()
-            self.assertFalse(i.cupo_disponible(hoy))                 # a la 01 h ya se usó el de 00-03 h
-            self.assertTrue(i.cupo_disponible(hoy.replace(hour=4)))  # a las 04 h ya hay otro
-            for _ in range(7):
+            self.assertFalse(i.cupo_disponible(hoy))                 # a la 01 h ya se usó el de 00-02 h
+            self.assertTrue(i.cupo_disponible(hoy.replace(hour=2)))  # a las 02 h ya hay otro
+            for _ in range(10):
                 i.contar_debate()
-            self.assertFalse(i.cupo_disponible(hoy.replace(hour=23)))  # 8 en el día: no hay más
+            self.assertTrue(i.cupo_disponible(hoy.replace(hour=23)))   # 11 usados: a las 23 h aún queda el 12.º
+            i.contar_debate()
+            self.assertFalse(i.cupo_disponible(hoy.replace(hour=23)))  # 12 en el día: no hay más
 
 
 class TestReinicioCupo(unittest.TestCase):

@@ -43,11 +43,11 @@ POSTS_X_SUPUESTOS = 10           # si la respuesta no dice cuántos, suponemos 1
 
 # --- Presupuesto de IA ---
 PRESUPUESTO_IA_USD = float(os.getenv("PRESUPUESTO_IA_USD", "9.0"))  # total de la prueba
-MAX_DEBATES_DIA = int(os.getenv("MAX_DEBATES_DIA", "8"))           # candidatas que pasan a la IA por día
+MAX_DEBATES_DIA = int(os.getenv("MAX_DEBATES_DIA", "12"))           # candidatas que pasan a la IA por día
 MAX_DEBATES_CICLO = 2                                               # por ciclo de 15 min
 # Reinicios del contador de debates de un día, autorizados por Curti. Solo el contador: el gasto en $ se mantiene.
 REINICIOS_CUPO = {"2026-11-09": "los 8 debates de la madrugada fueron de prueba, antes de repartir el cupo"}
-HORAS_POR_DEBATE = 3   # reparto del cupo: se gana 1 debate cada 3 h (00, 03, 06... UTC); lo no usado se acumula en el día
+HORAS_POR_DEBATE = 2   # reparto del cupo: se gana 1 debate cada 2 h (00, 02, 04... UTC; 12/11 21:05, antes 3 h y 8/día); lo no usado se acumula en el día
 
 # --- Cartera simulada ---
 SALDO_INICIAL = 1_000.0  # USDT simulados (≈ capital previsto para pasar a real)

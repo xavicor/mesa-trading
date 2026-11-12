@@ -76,8 +76,9 @@ tests/                test_mesa.py + test_donchian.py (python -m unittest discov
 ## Orden de un ciclo
 EJECUCIÓN vigila stops/objetivos vela a vela → RIESGO (filtro BTC, pérdida diaria, nº posiciones) →
 evaluador cierra propuestas viejas → SCOUT → CHARTS → RIESGO prefiltro (sin IA) → NEWS, SENTIMIENTO,
-ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 debates/ciclo y 8/día con IA,
-**repartidos**: se gana 1 debate cada 3 h UTC (`IA.cupo_disponible`); lo no usado se acumula dentro del día.
+ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 debates/ciclo y 12/día con IA,
+**repartidos**: se gana 1 debate cada 2 h UTC (`IA.cupo_disponible`); lo no usado se acumula dentro del día.
+(Hasta el 12/11/2026 21:05 Madrid: 8/día, 1 cada 3 h.)
 
 ## Decisiones de diseño (revisión de trader, 09/11/2026, antes de ver resultados)
 - **Modo observación**: si RIESGO no deja comprar (BTC bajista, pérdida diaria, 4 posiciones), la mesa
@@ -245,4 +246,9 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   `esceptico.version` / `jefe.version` = 2 en cada propuesta (v1 = sin campo) para comparar el 16/11.
   Alarma (`ciclo._contar_rechazo`, `ALARMA_RECHAZO_MIN`=6, `ALARMA_RECHAZO_PCT`=0,90): aviso en el chat una vez al
   día si la IA rechaza ≥ 90 %. Contador en `estado.rechazo_ia`.
+- **12/11/2026 ~21:05 Madrid: cupo de IA de 8 a 12 debates/día** (1 cada 2 h en vez de 3; decidido por Curti).
+  Motivo: con las instrucciones v2 el JEFE ya entra (VENDER 3 el 11/11 y 4 el 12/11) y el cupo dejaba candidatas sin
+  debate cada noche (10/11: 7 entre 22–24 h UTC; 11/11: 13 entre 21–24 h UTC, mensaje «cupo … agotado»). Ningún otro
+  parámetro cambia. Coste ~0,09 $/debate → ~1,1 $/día; saldo xAI el 12/11 20:55: 4,11 $ (0,91 $ cobrados en noviembre,
+  el resto entró en el uso gratis incluido). El 16/11, separar resultados antes/después de este cambio.
 - Scripts antiguos (`datos.py`, `bot.py`, `rotacion.py`) en Google Drive, carpeta "Bot criptos".
