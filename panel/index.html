@@ -352,7 +352,7 @@ dialog.ayuda::backdrop{background:rgba(15,23,42,.45)}
     <div class="caja cont" aria-label="Actividad de hoy">
       <div class="ir" data-ir="sec-reg" role="link" tabindex="0" title="Ver el registro de órdenes"><div class="eti">señales</div><div class="n cifra" id="k-sen">0</div><svg id="sp-sen" preserveAspectRatio="none"></svg></div>
       <div class="ir" data-ir="sec-reg" role="link" tabindex="0" title="Ver el registro de órdenes"><div class="eti">descartadas</div><div class="n gris cifra" id="k-des">0</div><svg id="sp-des" preserveAspectRatio="none"></svg></div>
-      <div class="ir" data-ir="sec-pos" role="link" tabindex="0" title="Ver las posiciones abiertas"><div class="eti">operaciones</div><div class="n verde cifra" id="k-ops">0</div><svg id="sp-ops" preserveAspectRatio="none"></svg></div>
+      <div class="ir" data-ir="sec-pos" role="link" tabindex="0" title="Operaciones abiertas hoy · ver todas las posiciones abiertas"><div class="eti">abiertas hoy</div><div class="n verde cifra" id="k-ops">0</div><svg id="sp-ops" preserveAspectRatio="none"></svg></div>
       <div class="ir" data-ir="sec-reg" role="link" tabindex="0" title="Ver el registro de órdenes"><div class="eti">bloqueadas</div><div class="n rojo cifra" id="k-blo">0</div><svg id="sp-blo" preserveAspectRatio="none"></svg></div>
     </div>
   </header>
@@ -449,7 +449,7 @@ dialog.ayuda::backdrop{background:rgba(15,23,42,.45)}
   </section>
 
   <div class="dos-col">
-    <section class="caja bloque" id="sec-pos" aria-label="Posiciones abiertas"><h2>Posiciones abiertas</h2><div id="posiciones"></div></section>
+    <section class="caja bloque" id="sec-pos" aria-label="Posiciones abiertas"><h2>Posiciones abiertas <span class="peq" id="pos-n"></span></h2><div id="posiciones"></div></section>
     <section class="caja bloque" aria-label="Dónde está el dinero"><h2>Dónde está el dinero</h2><div class="reparto"><div class="dona" id="dona"></div><div class="leyenda-r" id="reparto"></div></div></section>
   </div>
   <div class="dos-col">
@@ -929,7 +929,8 @@ function pintarAbiertas(e) {
     (nD10 ? `<button class="chip d10" data-ir="d10" title="Ver la cartera donchian10">donchian10 · ${nD10} abierta${nD10 === 1 ? "" : "s"} →</button>` : "");
 }
 function pintarPosiciones(e) {
-  const filas = filasPosiciones(e);
+  const filas = filasPosiciones(e), nHoy = deHoy(filas.map(f => ({t: f.p.t}))).length;
+  $("pos-n").textContent = filas.length ? `· ${filas.length} en total, ${nHoy} ${nHoy === 1 ? "abierta" : "abiertas"} hoy` : "";
   if (!filas.length) { $("posiciones").innerHTML = `<div class="vacio">Ninguna. Todo en liquidez: la mesa espera una entrada limpia.</div>`; return; }
   $("posiciones").innerHTML = `<div class="scroll"><table><thead><tr><th>Cripto</th><th class="r">Entrada</th><th class="r">Ahora</th><th class="r">Stop</th><th class="r">Objetivo</th><th class="r">Resultado</th></tr></thead><tbody>` +
     filas.map(({s, p, c, lado, a}) => { const k = lado === "largo" ? 1 : -1;

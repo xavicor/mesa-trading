@@ -108,7 +108,8 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
 - Inspirado en el panel de un vídeo de TikTok (GROK BOT) que gustó a Curti; no se copia marca ni logo
   (logo propio: mesa redonda vista desde arriba con 8 asientos; v3 del 10/11: robot original blanco sobre negro #0a0a0a con ojos y antena verdes).
 - De arriba abajo: cabecera + 4 contadores del día con minigráfica acumulada (señales, descartadas,
-  operaciones, bloqueadas) → barra del día 00–24 h con reloj, una marca por reunión (curva) y por operación,
+  abiertas hoy, bloqueadas; 14/11: «operaciones» pasó a llamarse «abiertas hoy» porque cuenta solo las abiertas HOY y
+  confundía con el total de posiciones; el título de «Posiciones abiertas» muestra «N en total, M abiertas hoy») → barra del día 00–24 h con reloj, una marca por reunión (curva) y por operación,
   "día X de 7" → tarjeta principal con pestañas **En directo / Resumen 24 h**:
   - En directo: mercados (4 criptos: candidatas recientes + más señaladas + BTC/ETH/SOL/XRP, precio y
     velas 1 h de Binance; clic = filtra el registro) → núcleo "la mesa" con burbuja de la última decisión →
