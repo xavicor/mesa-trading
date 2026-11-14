@@ -155,6 +155,8 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
 - Tablas con desplazamiento (`.scroll`): encabezados fijos (sticky).
 - **Total en tablas** (14/11, `thTotal`): «Posiciones abiertas» muestra bajo «Resultado» el resultado sin realizar de
   todas las posiciones (con comisiones y financiación); igual en las tablas de la sombra.
+  Ese total también sale arriba: pastilla «total» al principio de la franja «Abiertas ahora» y en el título de
+  «Posiciones abiertas» («N en total, M abiertas hoy · resultado X $»). Cálculo único en `resFila`/`totalPos`.
 - **Historial de operaciones** (14/11): bajo la cabecera «Resultado», el resultado neto de todas las
   operaciones cerradas (`.bal`). `ordenar.js` respeta un `data-t`/`title` puestos en el `<th>` y pone la flecha dentro de `.tit` si existe.
 - **Ordenar tablas** (10/11): `panel/ordenar.js`, cargado en `index.html` y `laboratorio.html`. Cualquier `<table>` con

@@ -926,6 +926,8 @@ function pintarRiesgo(ops) {
   $("caidas").innerHTML = `<div><span>Caída máx. spot</span><b class="${dd("valor") > 0 ? "down" : ""}">${dd("valor") > 0 ? "−" : ""}${num(dd("valor"))} %</b></div><div><span>Caída máx. futuros</span><b class="${dd("futuros") > 0 ? "down" : ""}">${dd("futuros") > 0 ? "−" : ""}${num(dd("futuros"))} %</b></div>
     <div><span>Caída máx. BTC</span><b class="${dd("btc") > 0 ? "down" : ""}">${dd("btc") > 0 ? "−" : ""}${num(dd("btc"))} %</b></div><div><span>Riesgo por operación</span><b>1 %</b></div>`;
 }
+const resFila = ({p, c, lado, a}) => c === "Spot" ? p.cantidad * a - p.coste : (lado === "largo" ? 1 : -1) * p.cantidad * (a - p.entrada) - (p.financiacion || 0) - (p.comision_entrada || 0);
+const totalPos = filas => filas.reduce((x, f) => x + resFila(f), 0);
 function filasPosiciones(e) {
   const filas = [], f = e.futuros || {};
   for (const [s, p] of Object.entries(e.posiciones || {})) filas.push({s, p, c: "Spot", lado: "largo", a: (e.precios_pos || {})[s] ?? p.ultimo});
@@ -937,7 +939,9 @@ function pintarAbiertas(e) {
   const nD10 = Object.keys(d.futuros?.pos || {}).length + Object.keys(d.spot?.pos || {}).length;
   const sb = e.sombra || {}, nSb = Object.keys(sb.spot?.posiciones || {}).length + Object.keys(sb.futuros?.posiciones || {}).length;
   if (!filas.length && !nD10 && !nSb) { $("abiertas").innerHTML = ""; return; }
+  const tot = totalPos(filas);
   $("abiertas").innerHTML = `<span class="eti">abiertas ahora</span>` +
+    (filas.length ? `<button class="chip" data-ir="sec-pos" title="Resultado sin realizar de todas las posiciones abiertas de la mesa">total <b class="mono ${clase(tot)}">${signo(tot, 2, " $")}</b></button>` : "") +
     (filas.length ? filas.map(({s, p, c, lado, a}) => { const k = lado === "largo" ? 1 : -1;
       const r = c === "Spot" ? p.cantidad * a - p.coste : k * p.cantidad * (a - p.entrada) - (p.financiacion || 0) - (p.comision_entrada || 0);
       return `<button class="chip" data-ir="sec-pos" title="Ver la posición"><b>${cripto(s)}</b> ${lado} · ${c === "Spot" ? "spot" : "x" + p.apalancamiento} <span class="mono ${clase(r)}">${signo(r, 2, " $")}</span></button>`; }).join("")
@@ -947,7 +951,8 @@ function pintarAbiertas(e) {
 }
 function pintarPosiciones(e) {
   const filas = filasPosiciones(e), nHoy = deHoy(filas.map(f => ({t: f.p.t}))).length;
-  $("pos-n").textContent = filas.length ? `· ${filas.length} en total, ${nHoy} ${nHoy === 1 ? "abierta" : "abiertas"} hoy` : "";
+  const tot = totalPos(filas);
+  $("pos-n").innerHTML = filas.length ? `· ${filas.length} en total, ${nHoy} ${nHoy === 1 ? "abierta" : "abiertas"} hoy · resultado <b class="mono ${clase(tot)}">${signo(tot, 2, " $")}</b>` : "";
   if (!filas.length) { $("posiciones").innerHTML = `<div class="vacio">Ninguna. Todo en liquidez: la mesa espera una entrada limpia.</div>`; return; }
   const resPos = ({p, c, lado, a}) => c === "Spot" ? p.cantidad * a - p.coste : (lado === "largo" ? 1 : -1) * p.cantidad * (a - p.entrada) - (p.financiacion || 0) - (p.comision_entrada || 0);
   $("posiciones").innerHTML = `<div class="scroll"><table><thead><tr><th>Cripto</th><th class="r">Entrada</th><th class="r">Ahora</th><th class="r">Stop</th><th class="r">Objetivo</th>${thTotal(filas.map(resPos), "Resultado sin realizar de todas las posiciones abiertas, ya descontados comisiones y financiación (clic para ordenar)")}</tr></thead><tbody>` +
