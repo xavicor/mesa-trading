@@ -35,8 +35,8 @@
   function prepararCabecera(tabla) {
     [...tabla.tHead.rows[0].cells].forEach(th => {
       if (th.classList.contains("orden")) return;
-      th.dataset.t = th.textContent.trim();
-      th.classList.add("orden"); th.title = "Ordenar"; th.setAttribute("aria-sort", "none");
+      th.dataset.t = th.dataset.t || th.textContent.trim();
+      th.classList.add("orden"); if (!th.title) th.title = "Ordenar"; th.setAttribute("aria-sort", "none");
     });
   }
 
@@ -46,7 +46,7 @@
       th.querySelector(".fl")?.remove();
       const act = e && e.col === i;
       th.setAttribute("aria-sort", act ? (e.dir > 0 ? "ascending" : "descending") : "none");
-      if (act) th.insertAdjacentHTML("beforeend", `<span class="fl">${e.dir > 0 ? "▲" : "▼"}</span>`);
+      if (act) (th.querySelector(".tit") || th).insertAdjacentHTML("beforeend", `<span class="fl">${e.dir > 0 ? "▲" : "▼"}</span>`);
     });
     if (!e) return;
     const cuerpo = tabla.tBodies[0]; if (!cuerpo) return;

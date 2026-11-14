@@ -243,6 +243,7 @@ td{padding:8px;border-bottom:1px solid #f1f3f7;vertical-align:top}
 .scroll thead th{position:sticky;top:0;z-index:1;background:var(--hoja);box-shadow:inset 0 -1px 0 var(--linea)}
 .scroll table{min-width:720px}
 #posiciones .scroll table{min-width:520px}
+th .bal{font:500 11px/1.3 "JetBrains Mono",monospace;text-transform:none;letter-spacing:0;margin-top:3px;white-space:nowrap}
 .vacio{color:var(--tinta-3);padding:16px 4px;font-size:12.5px}
 .e{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:600;background:#eef0f5;color:#475569}
 .e.si{background:#dcfce7;color:#15803d}.e.no{background:#ffe4e6;color:#be123c}.e.obs{background:#e0e7ff;color:#3730a3}
@@ -942,7 +943,9 @@ function pintarPosiciones(e) {
 }
 function pintarOperaciones(ops) {
   if (!ops.length) { $("operaciones").innerHTML = `<div class="vacio">Aún no se ha cerrado ninguna operación.</div>`; return; }
-  $("operaciones").innerHTML = `<table><thead><tr><th>Cripto</th><th>Cartera</th><th>Abierta</th><th>Cerrada</th><th class="r">Entrada</th><th class="r">Salida</th><th class="r">Importe / garantía</th><th class="r">Resultado</th><th class="r">R</th><th>Motivo</th></tr></thead><tbody>` +
+  const gan = ops.reduce((a, o) => a + Math.max(0, Number(o.resultado) || 0), 0), per = ops.reduce((a, o) => a + Math.min(0, Number(o.resultado) || 0), 0), neto = gan + per;
+  const balance = `<div class="bal"><span class="up">${signo(gan, 2, "")}</span> <span class="down">${signo(per, 2, "")}</span> = <b class="${clase(neto)}">${signo(neto, 2, " $")}</b></div>`;
+  $("operaciones").innerHTML = `<table><thead><tr><th>Cripto</th><th>Cartera</th><th>Abierta</th><th>Cerrada</th><th class="r">Entrada</th><th class="r">Salida</th><th class="r">Importe / garantía</th><th class="r" data-t="Resultado" title="Ganado en las positivas, perdido en las negativas y diferencia neta (clic para ordenar)"><span class="tit">Resultado</span>${balance}</th><th class="r">R</th><th>Motivo</th></tr></thead><tbody>` +
     ops.map(o => `<tr><td><b>${cripto(o.simbolo)}</b></td><td>${o.cartera === "futuros" ? `Futuros x${num(o.apalancamiento, 0)} · ${o.lado}` : "Spot"}</td><td>${hora(o.entrada_t)}</td><td>${hora(o.salida_t)}</td>
       <td class="r mono">${precio(o.entrada)}</td><td class="r mono">${precio(o.salida)}</td><td class="r mono">${num(o.coste)}</td>
       <td class="r mono ${clase(o.resultado)}">${signo(o.resultado, 2, "")} <span class="peq">${signo(o.pct)}</span></td><td class="r mono ${clase(o.r)}">${signo(o.r, 2, "")}</td><td>${esc(o.motivo)}</td></tr>`).join("") + `</tbody></table>`;

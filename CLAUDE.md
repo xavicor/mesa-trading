@@ -132,6 +132,8 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   (`data-ir` + `irA`, destello naranja al llegar): pastillas y contador «operaciones», límite «posiciones» y valores
   del resultado → `#sec-pos`; señales/descartadas/bloqueadas → `#sec-reg`; pastilla donchian10 → `#d10`.
 - Tablas con desplazamiento (`.scroll`): encabezados fijos (sticky).
+- **Historial de operaciones** (14/11): bajo la cabecera «Resultado», ganado en las positivas, perdido en las negativas y
+  neto (`.bal`). `ordenar.js` respeta un `data-t`/`title` puestos en el `<th>` y pone la flecha dentro de `.tit` si existe.
 - **Ordenar tablas** (10/11): `panel/ordenar.js`, cargado en `index.html` y `laboratorio.html`. Cualquier `<table>` con
   `<thead>` se ordena al pulsar la cabecera: 1.er clic números/fechas de mayor a menor (texto A→Z), 2.º al revés; vacías al
   final. Detecta números al inicio de la celda («+2,94 $», «75.756,1») y fechas «10 nov, 13:00» / «9 jul 25»
