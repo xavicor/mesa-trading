@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 from zoneinfo import ZoneInfo
 
-from . import avisos, config, donchian, evaluador, mercado
+from . import avisos, config, donchian, evaluador, mercado, sombra
 from .agentes import AGENTES, charts, ejecucion, esceptico, jefe, news, riesgo, scout, sentimiento
 from .almacen import abrir, iso
 from .ia import IA
@@ -65,6 +65,7 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
         univ = [u["simbolo"] for u in mercado.universo(config.UNIVERSO_N)]
     estado = alm.leer_estado()
     abiertas = list((estado or {}).get("posiciones", {})) + list((estado or {}).get("futuros", {}).get("posiciones", {}))
+    abiertas += sombra.simbolos_abiertos(estado or {})
     simbolos = list(dict.fromkeys(["BTCUSDT"] + univ + abiertas))
     datos = datos if datos is not None else cargar_datos(simbolos)
     if "BTCUSDT" not in datos:
@@ -107,6 +108,7 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
         alm.anadir("operaciones", [dict(op, cartera="spot", lado="largo", entrada_t=iso(op["entrada_t"]),
                                         salida_t=iso(op["salida_t"])) for op in cerradas])
     cerradas_fut = []
+    tasas = {}
     if fut:
         tasas = {s: mercado.financiacion(s) for s in fut["posiciones"]}
         cerradas_fut = ejecucion.vigilar_futuros(fut, datos, tasas)
@@ -122,6 +124,11 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
                         for s, p in fut["posiciones"].items()]
         mesa.tarjeta("EJECUCIÓN", "vigilando" if nombres else "en espera",
                      ("Vigilo: " + ", ".join(nombres) + ".") if nombres else "Sin posiciones abiertas.")
+
+    # 1b) Cartera sombra «sin IA»: vigila sus posiciones (nunca para la mesa)
+    _sombra(estado, "vigilar", datos=datos, precios=precios,
+            dia=datetime.fromtimestamp(t / 1000, tz=timezone.utc).strftime("%Y-%m-%d"),
+            tasa=lambda s: tasas[s] if s in tasas else tasas.setdefault(s, mercado.financiacion(s)))
 
     # 2) RIESGO mira el mercado y los límites
     valor = ejecucion.valor_cartera(estado, precios)
@@ -212,6 +219,8 @@ def ejecutar(alm=None, datos=None, univ=None, ahora_ms=None):
     estado["precios_pos"] = {s: precios.get(s) for s in estado["posiciones"]}
     estado["modo_ia"] = config.IA_PROVEEDOR if ia.disponible() else "reglas"
     estado["btc_valor"] = punto["btc"]
+    _sombra(estado, "cierre", precios=precios, t_ms=t, valor_spot_mesa=valor,
+            valor_fut_mesa=fut["valor"] if fut else config.SALDO_INICIAL)
     _donchian10(estado, datos, t, univ)
     _avisar(alm, mesa, estado, t)
     alm.anadir("chat", mesa.chat)
@@ -234,6 +243,9 @@ def _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, o
     if not ok:
         mesa.decir("RIESGO", f"Descarto {s[:-4]}: {mot}.", s, "veto")
         return 0
+    # la sombra «sin IA» entra en todo lo que pasa el prefiltro, sin esperar al debate
+    ent_sombra = _sombra(estado, "entrar", simbolo=s, plan=plan, precios=precios, t_ms=t, lado=lado,
+                         mercado_ok=mercado_ok, motivo_scout=c.get("motivo", ""))
     con_ia = ia.disponible()
     if con_ia and not ia.cupo_disponible(datetime.fromtimestamp(t / 1000, tz=timezone.utc)):
         if ia.debates_hoy() >= config.MAX_DEBATES_DIA:
@@ -242,6 +254,8 @@ def _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, o
             txt = (f"{s[:-4]} pasaría a debate, pero los debates con IA se reparten a lo largo del día "
                    f"(1 cada {config.HORAS_POR_DEBATE} h): toca esperar al siguiente tramo.")
         mesa.decir("RIESGO", txt, s, "en espera")
+        if ent_sombra:
+            ent_sombra["jefe"] = "SIN DEBATE"
         return 0
     if con_ia:
         ia.contar_debate()
@@ -253,6 +267,8 @@ def _debatir(alm, mesa, ia, estado, c, datos, precios, t, btc_txt, mercado_ok, o
     mesa.decir("ESCÉPTICO", esceptico.mensaje(s, es), s, "pasa" if es["veredicto"] == "PASA" else "ok")
     j = jefe.decidir(ia, c, plan, n, se, es, btc_txt)
     mesa.decir("JEFE", jefe.mensaje(s, j), s, j["decision"].lower())
+    if ent_sombra:
+        ent_sombra["jefe"] = j["decision"]
     if con_ia:
         _contar_rechazo(mesa, estado, t, j["decision"] in ("COMPRAR", "VENDER"))
     horas = config.ESPERA_TRAS_ESPERAR_H if j["decision"] == "ESPERAR" else config.ESPERA_TRAS_DEBATE_H
@@ -318,6 +334,22 @@ def _contar_rechazo(mesa, estado, t, entra):
         mesa.decir("SISTEMA", f"Alarma: hoy la IA ha rechazado {r['debates'] - r['entra']} de {r['debates']} propuestas "
                               f"({rechazo:.0%}). Un filtro que lo rechaza casi todo no aporta: revisar las instrucciones.",
                    estado="alerta")
+
+
+def _sombra(estado, que, **kw):
+    """Cartera sombra «sin IA» (mesa/sombra.py). Un fallo se apunta en estado.sombra.error y la mesa sigue."""
+    if not config.SOMBRA_ACTIVA:
+        return None
+    try:
+        if estado.get("sombra") and que == "vigilar":  # el error se ve hasta el ciclo siguiente
+            estado["sombra"].pop("error", None)
+        r = getattr(sombra, que)(estado, **kw)
+        return r
+    except Exception as e:
+        print(f"sombra ({que}): error (la mesa sigue): {e}")
+        if estado.get("sombra") is not None:
+            estado["sombra"]["error"] = f"{iso(kw.get('t_ms') or mercado.ahora_ms())[:16]} {que}: {str(e)[:160]}"
+        return None
 
 
 def _donchian10(estado, datos, t, univ):

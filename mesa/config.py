@@ -94,6 +94,8 @@ BREAKEVEN_R = 1.0            # al ganar 1R, el stop sube a precio de entrada
 
 # --- Cartera aparte donchian10 (sin IA, hacia delante desde el 10/11/2026; reglas fijas en mesa/donchian.py) ---
 DONCHIAN10_ACTIVO = os.getenv("DONCHIAN10_ACTIVO", "1") != "0"
+# Cartera sombra «sin IA» (mesa/sombra.py): entra en todo lo que pasa el prefiltro de RIESGO, sin debate.
+SOMBRA_ACTIVA = os.getenv("SOMBRA_ACTIVA", "1") != "0"
 
 # --- Alarma de rechazo de la IA (11/11/2026: v1 rechazó 27 de 27) ---
 ALARMA_RECHAZO_MIN = 6       # debates con IA en el día antes de juzgar

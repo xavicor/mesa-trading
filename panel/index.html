@@ -276,7 +276,8 @@ details.chat-caja summary::-webkit-details-marker{display:none}
 .d10 a{color:var(--azul);font-weight:600}
 .d10-txt{margin:0 0 12px;color:var(--tinta-2);font-size:12.5px;max-width:860px}
 .d10-grid{display:grid;grid-template-columns:260px 1fr;gap:22px;align-items:start}
-#d10-svg{width:100%;height:170px;display:block}
+#d10-svg,#sb-svg{width:100%;height:170px;display:block}
+.d10-ley i.raya{background:none!important;border-top:2px dashed;height:0;border-radius:0;width:14px;vertical-align:3px}
 .d10-ley{display:flex;gap:16px;font-size:12px;font-weight:600;color:var(--tinta-2);margin-top:4px;flex-wrap:wrap}
 .d10-ley i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .d10-sub{margin:16px 0 4px}
@@ -441,6 +442,19 @@ dialog.ayuda::backdrop{background:rgba(15,23,42,.45)}
     <div class="eti d10-sub">posiciones abiertas</div><div id="d10-pos"></div>
     <div class="eti d10-sub">últimas decisiones (cada 4 h)</div><div id="d10-dec"></div>
     <div class="eti d10-sub">operaciones cerradas</div><div id="d10-ops"></div>
+  </section>
+
+  <section class="caja bloque d10" id="sb" aria-label="Cartera sombra sin IA" hidden>
+    <h2>Cartera sombra · sin IA <span>la misma mesa, sin debate</span></h2>
+    <p class="d10-txt">Entra en <b>todas</b> las candidatas que pasan el filtro de RIESGO, aunque el JEFE diga PASAR o no quede cupo de debates. Mismas reglas, tamaño, stops, break-even y costes que la mesa. La diferencia entre las dos es <b>lo que aporta (o resta) la IA</b>.</p>
+    <div class="d10-grid">
+      <div><div class="valores" id="sb-valores"></div><div class="peq" id="sb-estado"></div></div>
+      <div><div><svg id="sb-svg" role="img" aria-label="Mesa con IA frente a la sombra sin IA"></svg></div>
+        <div class="d10-ley"><span><i style="background:var(--fut)"></i>Futuros · mesa</span><span><i class="raya" style="color:var(--fut)"></i>Futuros · sin IA</span><span><i style="background:var(--spot)"></i>Spot · mesa</span><span><i class="raya" style="color:var(--spot)"></i>Spot · sin IA</span></div></div>
+    </div>
+    <div class="eti d10-sub">últimas entradas de la sombra</div><div id="sb-ent"></div>
+    <div class="eti d10-sub">posiciones abiertas</div><div id="sb-pos"></div>
+    <div class="eti d10-sub">operaciones cerradas</div><div id="sb-ops"></div>
   </section>
 
   <section class="caja registro" id="sec-reg" aria-label="Registro de órdenes">
@@ -732,7 +746,7 @@ function cables() {
   svg.innerHTML = html;
 }
 function resaltar(m, a) { cableActivo = {m, a}; cables(); }
-window.addEventListener("resize", () => { cables(); pintarGrafica(); if (cache.recap) pintarRecap(); if (cache.estado) pintarD10(cache.estado); });
+window.addEventListener("resize", () => { cables(); pintarGrafica(); if (cache.recap) pintarRecap(); if (cache.estado) { pintarD10(cache.estado); pintarSombra(cache.estado); } });
 
 /* ---------- burbuja y núcleo ---------- */
 function pintarCentro(evHoy, e) {
@@ -921,25 +935,32 @@ function filasPosiciones(e) {
 function pintarAbiertas(e) {
   const filas = filasPosiciones(e), d = e.donchian10 || {};
   const nD10 = Object.keys(d.futuros?.pos || {}).length + Object.keys(d.spot?.pos || {}).length;
-  if (!filas.length && !nD10) { $("abiertas").innerHTML = ""; return; }
+  const sb = e.sombra || {}, nSb = Object.keys(sb.spot?.posiciones || {}).length + Object.keys(sb.futuros?.posiciones || {}).length;
+  if (!filas.length && !nD10 && !nSb) { $("abiertas").innerHTML = ""; return; }
   $("abiertas").innerHTML = `<span class="eti">abiertas ahora</span>` +
     (filas.length ? filas.map(({s, p, c, lado, a}) => { const k = lado === "largo" ? 1 : -1;
       const r = c === "Spot" ? p.cantidad * a - p.coste : k * p.cantidad * (a - p.entrada) - (p.financiacion || 0) - (p.comision_entrada || 0);
       return `<button class="chip" data-ir="sec-pos" title="Ver la posición"><b>${cripto(s)}</b> ${lado} · ${c === "Spot" ? "spot" : "x" + p.apalancamiento} <span class="mono ${clase(r)}">${signo(r, 2, " $")}</span></button>`; }).join("")
       : `<span class="peq">la mesa no tiene ninguna</span>`) +
-    (nD10 ? `<button class="chip d10" data-ir="d10" title="Ver la cartera donchian10">donchian10 · ${nD10} abierta${nD10 === 1 ? "" : "s"} →</button>` : "");
+    (nD10 ? `<button class="chip d10" data-ir="d10" title="Ver la cartera donchian10">donchian10 · ${nD10} abierta${nD10 === 1 ? "" : "s"} →</button>` : "") +
+    (nSb ? `<button class="chip d10" data-ir="sb" title="Ver la cartera sombra sin IA">sin IA · ${nSb} abierta${nSb === 1 ? "" : "s"} →</button>` : "");
 }
 function pintarPosiciones(e) {
   const filas = filasPosiciones(e), nHoy = deHoy(filas.map(f => ({t: f.p.t}))).length;
   $("pos-n").textContent = filas.length ? `· ${filas.length} en total, ${nHoy} ${nHoy === 1 ? "abierta" : "abiertas"} hoy` : "";
   if (!filas.length) { $("posiciones").innerHTML = `<div class="vacio">Ninguna. Todo en liquidez: la mesa espera una entrada limpia.</div>`; return; }
-  $("posiciones").innerHTML = `<div class="scroll"><table><thead><tr><th>Cripto</th><th class="r">Entrada</th><th class="r">Ahora</th><th class="r">Stop</th><th class="r">Objetivo</th><th class="r">Resultado</th></tr></thead><tbody>` +
-    filas.map(({s, p, c, lado, a}) => { const k = lado === "largo" ? 1 : -1;
-      const r = c === "Spot" ? p.cantidad * a - p.coste : k * p.cantidad * (a - p.entrada) - (p.financiacion || 0) - (p.comision_entrada || 0);
+  const resPos = ({p, c, lado, a}) => c === "Spot" ? p.cantidad * a - p.coste : (lado === "largo" ? 1 : -1) * p.cantidad * (a - p.entrada) - (p.financiacion || 0) - (p.comision_entrada || 0);
+  $("posiciones").innerHTML = `<div class="scroll"><table><thead><tr><th>Cripto</th><th class="r">Entrada</th><th class="r">Ahora</th><th class="r">Stop</th><th class="r">Objetivo</th>${thTotal(filas.map(resPos), "Resultado sin realizar de todas las posiciones abiertas, ya descontados comisiones y financiación (clic para ordenar)")}</tr></thead><tbody>` +
+    filas.map(f => { const {s, p, c, lado, a} = f, k = lado === "largo" ? 1 : -1;
+      const r = resPos(f);
       const av = Math.max(0, Math.min(1, k * (a - p.stop) / (k * (p.objetivo - p.stop))));
       return `<tr><td><b>${cripto(s)}</b> <span class="e ${lado === "corto" ? "no" : "si"}">${lado}</span><div class="peq">${c} · ${hm(p.t)}</div></td><td class="r mono">${precio(p.entrada)}</td><td class="r mono">${precio(a)}</td>
         <td class="r mono">${precio(p.stop)}${k * (p.stop - p.entrada) >= 0 ? '<div class="peq">sin riesgo</div>' : ""}</td><td class="r mono">${precio(p.objetivo)}</td>
         <td class="r mono ${clase(r)}">${signo(r, 2, "")}<div class="barrita"><i style="width:${(av * 100).toFixed(0)}%"></i></div></td></tr>`; }).join("") + `</tbody></table></div>`;
+}
+function thTotal(vals, titulo) {
+  const neto = vals.reduce((x, v) => x + (Number(v) || 0), 0);
+  return `<th class="r" data-t="Resultado" title="${titulo}"><span class="tit">Resultado</span><div class="bal"><b class="${clase(neto)}">${signo(neto, 2, " $")}</b></div></th>`;
 }
 function pintarOperaciones(ops) {
   if (!ops.length) { $("operaciones").innerHTML = `<div class="vacio">Aún no se ha cerrado ninguna operación.</div>`; return; }
@@ -1066,6 +1087,59 @@ function pintarD10(e) {
     ops.map(o => `<tr><td><b>${cripto(o.simbolo)}</b> <span class="e ${o.lado === "corto" ? "no" : "si"}">${o.lado}</span></td><td>${o.cartera === "spot" ? "Spot" : "Futuros x5"}</td><td>${hora(o.entrada_t)}</td><td>${hora(o.salida_t)}</td>
       <td class="r mono">${precio(o.entrada)}</td><td class="r mono">${precio(o.salida)}</td><td class="r mono ${clase(o.resultado)}">${signo(o.resultado, 2, "")}</td><td class="r mono ${clase(o.r)}">${signo(o.r, 2, "")}</td><td>${esc(o.motivo)}</td></tr>`).join("") + `</tbody></table></div>`;
 }
+function pintarSombra(e) {
+  const sb = e.sombra;
+  if (!sb) { $("sb").hidden = true; return; }
+  $("sb").hidden = false;
+  const b = sb.base || {}, cv = (sb.curva || []).map(x => ({t: x[0], ss: x[1] - SALDO_INICIAL, sf: x[2] - SALDO_INICIAL, ms: x[3] - b.spot, mf: x[4] - b.futuros}));
+  const u = cv.at(-1) || {ss: 0, sf: 0, ms: 0, mf: 0};
+  const fila = (nom, col, m, sn) => `<div><span style="color:${col};font-weight:700;font-family:Inter;font-size:12.5px">${nom} <span style="color:var(--tinta-2);font-weight:500">· aporte de la IA</span></span><b class="${clase(m - sn)}">${dolar(m - sn)}</b></div><div style="margin-top:-4px"><span>con IA ${dolar(m)}</span><span>sin IA ${dolar(sn)}</span></div>`;
+  const dif = (u.ms + u.mf) - (u.ss + u.sf);
+  $("sb-valores").innerHTML = fila("Futuros x5", "var(--fut)", u.mf, u.sf) + fila("Spot", "var(--spot)", u.ms, u.ss) +
+    `<span class="pastilla ${dif > 0.005 ? "" : dif < -0.005 ? "neg" : "neu"}">${dif >= 0 ? "la IA suma" : "la IA resta"} ${num(Math.abs(dif), 2)} $ (las dos carteras)</span>`;
+  const dias = Math.max(0, (Date.now() - sb.inicio_ms) / 864e5), ops = sb.ops || [], ent = sb.entradas || [];
+  const deb = ent.filter(x => x.jefe && x.jefe !== "SIN DEBATE"), si = deb.filter(x => ["COMPRAR", "VENDER"].includes(x.jefe)).length;
+  $("sb-estado").innerHTML = `Desde ${hora(sb.inicio_ms)} (${dias < 1 ? "hoy" : `día ${Math.floor(dias) + 1}`}). Cada cifra es lo ganado o perdido desde ese momento. ` +
+    `${ent.length} entrada${ent.length === 1 ? "" : "s"} de la sombra${deb.length ? `; en ${si} de las ${deb.length} debatidas el JEFE también entró` : ""}.` +
+    (sb.error ? `<div class="down" style="margin-top:6px">Último error: ${esc(sb.error)}</div>` : "");
+  // gráfica: ganancia desde el inicio, con IA (línea) y sin IA (rayas)
+  const svg = $("sb-svg"), W = svg.clientWidth || 600, H = 170, m = {l:44, r:12, t:10, b:22};
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  if (cv.length < 2) svg.innerHTML = `<text x="${m.l}" y="50" fill="#94a3b8" font-size="12.5" font-family="Inter">La línea aparece a partir de la segunda hora.</text>`;
+  else {
+    const xs = cv.map(p => p.t), vals = cv.flatMap(p => [p.ss, p.sf, p.ms, p.mf, 0]);
+    let lo = Math.min(...vals), hi = Math.max(...vals); const pad = Math.max((hi - lo) * .15, 4); lo -= pad; hi += pad;
+    const X = t => m.l + (t - xs[0]) / (xs.at(-1) - xs[0] || 1) * (W - m.l - m.r), Y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+    let g = "";
+    for (let i = 0; i <= 3; i++) { const v = lo + (hi - lo) * i / 3; g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#f1f3f7"/><text x="${m.l - 6}" y="${Y(v) + 4}" fill="#94a3b8" font-size="10" text-anchor="end" font-family="JetBrains Mono">${v > 0 ? "+" : ""}${num(v, 0)}</text>`; }
+    const n = Math.min(W < 520 ? 3 : 5, cv.length); for (let i = 0; i < n; i++) { const t = xs[0] + (xs.at(-1) - xs[0]) * i / (n - 1 || 1); g += `<text x="${X(t)}" y="${H - 5}" fill="#94a3b8" font-size="10" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}" font-family="Inter">${new Date(t).toLocaleDateString("es-ES", {day:"numeric", month:"short"})}${W < 520 ? "" : " " + hm(t)}</text>`; }
+    const ruta = k => cv.map((p, i) => `${i ? "L" : "M"}${X(xs[i]).toFixed(1)},${Y(p[k]).toFixed(1)}`).join("");
+    svg.innerHTML = g + `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="#cbd5e1" stroke-dasharray="3 4"/>` +
+      `<path d="${ruta("ss")}" fill="none" stroke="#1baf7a" stroke-width="2" stroke-dasharray="5 4"/><path d="${ruta("ms")}" fill="none" stroke="#1baf7a" stroke-width="2.2"/>` +
+      `<path d="${ruta("sf")}" fill="none" stroke="#eb6834" stroke-width="2" stroke-dasharray="5 4"/><path d="${ruta("mf")}" fill="none" stroke="#eb6834" stroke-width="2.4"/>`;
+  }
+  // entradas
+  const jefeTxt = j => ["COMPRAR", "VENDER"].includes(j) ? '<span class="e si">el JEFE también entró</span>' : j === "SIN DEBATE" ? '<span class="e obs">sin debate (cupo de IA)</span>' :
+    j ? `<span class="e no">el JEFE dijo ${esc(j)}</span>` : '<span class="peq">—</span>';
+  $("sb-ent").innerHTML = !ent.length ? `<div class="vacio">Aún ninguna. Entra en cuanto una candidata pase el filtro de RIESGO.</div>` :
+    `<div class="scroll"><table><thead><tr><th>Cuándo</th><th>Cripto</th><th>Dónde</th><th>¿Y la mesa?</th></tr></thead><tbody>` +
+    ent.slice(-12).reverse().map(x => `<tr><td>${hora(x.t)}</td><td><b>${cripto(x.simbolo)}</b> <span class="e ${x.lado === "corto" ? "no" : "si"}">${x.lado}</span><div class="peq">${esc(x.motivo)}</div></td><td>${x.carteras.map(c => c === "spot" ? "Spot" : "Futuros x5").join(" + ")}</td><td>${jefeTxt(x.jefe)}</td></tr>`).join("") + `</tbody></table></div>`;
+  // posiciones abiertas
+  const pp = sb.precios_pos || {}, pos = [];
+  for (const [s, p] of Object.entries(sb.spot?.posiciones || {})) { const a = pp[s] ?? p.ultimo; pos.push({s, p, c: "Spot", lado: "largo", a, r: p.cantidad * a - p.coste}); }
+  for (const [s, p] of Object.entries(sb.futuros?.posiciones || {})) { const a = pp[s] ?? p.ultimo, k = p.lado === "largo" ? 1 : -1; pos.push({s, p, c: "Futuros x5", lado: p.lado, a, r: k * p.cantidad * (a - p.entrada) - (p.financiacion || 0) - (p.comision_entrada || 0)}); }
+  $("sb-pos").innerHTML = !pos.length ? `<div class="vacio">Ninguna.</div>` :
+    `<div class="scroll"><table><thead><tr><th>Cripto</th><th class="r">Entrada</th><th class="r">Ahora</th><th class="r">Stop</th><th class="r">Objetivo</th>${thTotal(pos.map(x => x.r), "Resultado sin realizar de las posiciones abiertas de la sombra (clic para ordenar)")}</tr></thead><tbody>` +
+    pos.map(({s, p, c, lado, a, r}) => { const k = lado === "largo" ? 1 : -1;
+      return `<tr><td><b>${cripto(s)}</b> <span class="e ${lado === "corto" ? "no" : "si"}">${lado}</span><div class="peq">${c} · ${hora(p.t)}</div></td><td class="r mono">${precio(p.entrada)}</td><td class="r mono">${precio(a)}</td>
+        <td class="r mono">${precio(p.stop)}${k * (p.stop - p.entrada) >= 0 ? '<div class="peq">sin riesgo</div>' : ""}</td><td class="r mono">${precio(p.objetivo)}</td><td class="r mono ${clase(r)}">${signo(r, 2, "")}</td></tr>`; }).join("") + `</tbody></table></div>`;
+  // operaciones cerradas
+  const or = ops.slice().reverse();
+  $("sb-ops").innerHTML = !or.length ? `<div class="vacio">Aún no se ha cerrado ninguna.</div>` :
+    `<div class="scroll"><table><thead><tr><th>Cripto</th><th>Cartera</th><th>Abierta</th><th>Cerrada</th><th class="r">Entrada</th><th class="r">Salida</th>${thTotal(or.map(o => o.resultado), "Resultado neto de todas las operaciones cerradas de la sombra (clic para ordenar)")}<th class="r">R</th><th>Motivo</th></tr></thead><tbody>` +
+    or.map(o => `<tr><td><b>${cripto(o.simbolo)}</b> <span class="e ${o.lado === "corto" ? "no" : "si"}">${o.lado}</span></td><td>${o.cartera === "spot" ? "Spot" : "Futuros x5"}</td><td>${hora(o.entrada_t)}</td><td>${hora(o.salida_t)}</td>
+      <td class="r mono">${precio(o.entrada)}</td><td class="r mono">${precio(o.salida)}</td><td class="r mono ${clase(o.resultado)}">${signo(o.resultado, 2, "")}</td><td class="r mono ${clase(o.r)}">${signo(o.r, 2, "")}</td><td>${esc(o.motivo)}</td></tr>`).join("") + `</tbody></table></div>`;
+}
 async function refrescar() {
   try {
     const desde = new Date(Date.now() - 864e5);
@@ -1085,7 +1159,7 @@ async function refrescar() {
     cache = {...cache, estado: e, hoy, agentes, evHoy, ev24, chat24};
     pintarCabecera(e, evHoy); pintarDia(); pintarAgentes(agentes, hoy); pintarCentro(evHoy, e); pintarPuerta(evHoy, e);
     pintarGrafica(); pintarValores(); pintarCubos(evHoy); pintarRegistro();
-    pintarReparto(e); pintarRiesgo(ops); pintarPosiciones(e); pintarAbiertas(e); pintarAporte(props); pintarOperaciones(ops); pintarPropuestas(props); pintarD10(e);
+    pintarReparto(e); pintarRiesgo(ops); pintarPosiciones(e); pintarAbiertas(e); pintarAporte(props); pintarOperaciones(ops); pintarPropuestas(props); pintarD10(e); pintarSombra(e);
     if (cache.recap) pintarRecap();
     if (cambian) cargarMercados(); else pintarMercados();
     await cargarChat(false);

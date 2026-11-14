@@ -37,7 +37,8 @@ panel/index.html      panel web (HTML+JS sin dependencias)
 panel/ordenar.js      ordenar cualquier tabla del panel/laboratorio al pulsar la cabecera
 herramientas/         laboratorio (nunca toca la mesa real): *_mes.py (último mes), laboratorio/ (12 meses, marco largo y tendencia con control aleatorio)
 mesa/donchian.py      cartera aparte donchian10 (sin IA)
-tests/                test_mesa.py + test_donchian.py (python -m unittest discover -s tests -t .)
+mesa/sombra.py        cartera sombra «sin IA» (la mesa sin debate)
+tests/                test_mesa.py + test_donchian.py + test_sombra.py (python -m unittest discover -s tests -t .)
 ```
 
 ## Dos carteras (desde 09/11/2026 06:17)
@@ -70,6 +71,26 @@ tests/                test_mesa.py + test_donchian.py (python -m unittest discov
 - `herramientas/laboratorio/repetir_donchian.py` pasa un tramo del laboratorio por `mesa/donchian.py` y lo compara
   operación a operación con tendencia.py (para comprobar que el código en directo = el del laboratorio).
   **Resultado (10/11/2026): virgen 97 de 97 operaciones idénticas y prueba + examen 190 de 190, al céntimo.**
+
+## Cartera sombra «sin IA» (desde el primer ciclo tras el 14/11/2026 ~15:00 Madrid)
+- `mesa/sombra.py`: la misma mesa sin debate. Entra en TODAS las candidatas que pasan `riesgo.prefiltro` (sin IA),
+  aunque el JEFE diga PASAR/ESPERAR o no quede cupo de debates. Mismas piezas que la mesa: plan de CHARTS, límites y
+  tamaño de RIESGO (`puede_abrir`, `dimensionar`, `puede_abrir_futuros`, `dimensionar_futuros`) y EJECUCIÓN (costes,
+  stops, break-even, tiempo máx., financiación) sobre sus propias carteras spot y futuros x5 de 1.000 USDT.
+  **Mesa − sombra = lo que aporta (o resta) la IA.** Objetivo: decidir si la IA merece su coste.
+- Enganche en `ciclo.py` con `_sombra(estado, "vigilar"|"entrar"|"cierre", ...)`, protegido con try: un fallo queda en
+  `estado.sombra.error` (se borra al ciclo siguiente) y la mesa sigue. Interruptor `SOMBRA_ACTIVA` (config / entorno).
+  «entrar» se llama tras el prefiltro y antes del cupo; luego se anota en la entrada qué dijo el JEFE
+  (`jefe` = COMPRAR/VENDER/PASAR/ESPERAR o «SIN DEBATE» si no había cupo).
+- Comparte el enfriamiento y el «ya está en cartera» de la mesa (vienen del prefiltro). Solo ve las candidatas que la
+  mesa revisa en el ciclo (máx. `MAX_DEBATES_CICLO` debates; las que esperan cupo no cuentan como debate).
+- Todo en `estado.datos.sombra` (sin tocar el esquema ni el chat): `spot`, `futuros`, `base` (valor de la mesa al
+  arrancar), `entradas` (últimas 60), `ops` (últimas 400), `curva`
+  ([t, sombra spot, sombra futuros, mesa spot, mesa futuros], 1 punto/hora), `precios_pos`, `valor_spot/futuros`.
+  Se compara la GANANCIA desde el inicio de cada una (la mesa arrancó con 3 posiciones abiertas; la sombra, vacía).
+- Panel: sección «Cartera sombra · sin IA» bajo donchian10 (`pintarSombra`): aporte de la IA por cartera, gráfica
+  (línea = mesa, rayas = sin IA), entradas con «¿y la mesa?», posiciones y operaciones con total. Pastilla
+  «sin IA · N abiertas» en «Abiertas ahora» (lleva a `#sb`).
 
 ## Página Laboratorio (`panel/laboratorio.html`)
 - Tabla de todo lo probado con veredicto (escrita a mano en el HTML, constante `PROBADO`: actualizarla al probar algo),
@@ -132,6 +153,8 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   (`data-ir` + `irA`, destello naranja al llegar): pastillas y contador «operaciones», límite «posiciones» y valores
   del resultado → `#sec-pos`; señales/descartadas/bloqueadas → `#sec-reg`; pastilla donchian10 → `#d10`.
 - Tablas con desplazamiento (`.scroll`): encabezados fijos (sticky).
+- **Total en tablas** (14/11, `thTotal`): «Posiciones abiertas» muestra bajo «Resultado» el resultado sin realizar de
+  todas las posiciones (con comisiones y financiación); igual en las tablas de la sombra.
 - **Historial de operaciones** (14/11): bajo la cabecera «Resultado», el resultado neto de todas las
   operaciones cerradas (`.bal`). `ordenar.js` respeta un `data-t`/`title` puestos en el `<th>` y pone la flecha dentro de `.tit` si existe.
 - **Ordenar tablas** (10/11): `panel/ordenar.js`, cargado en `index.html` y `laboratorio.html`. Cualquier `<table>` con
@@ -259,3 +282,19 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   parámetro cambia. Coste ~0,09 $/debate → ~1,1 $/día; saldo xAI el 12/11 20:55: 4,11 $ (0,91 $ cobrados en noviembre,
   el resto entró en el uso gratis incluido). El 16/11, separar resultados antes/después de este cambio.
 - Scripts antiguos (`datos.py`, `bot.py`, `rotacion.py`) en Google Drive, carpeta "Bot criptos".
+- **14/11/2026: plan de mejoras de los agentes** (decidido ANTES de la revisión del 16/11; datos de Supabase a las
+  14:30 Madrid, R BRUTO a 48 h del evaluador). Mesa: futuros +46 $ (12 ops, 4 cerradas en break-even), spot 0 ops.
+  51 propuestas evaluadas, 49 cortos en semana bajista: TODAS +0,71R de media, también las rechazadas (+0,5 a +0,7R)
+  → la ganancia viene de SCOUT + filtro BTC, no de la IA. v2: JEFE entra 12 (+0,99R) / pasa 12 (+0,51R), pista
+  débil. ESCÉPTICO v2 dice PASA en el 71 % y esas ganan +0,67R → no aporta. SENTIMIENTO = 0,040 $ de 0,072 $ por
+  debate, sin señal visible. NEWS 0,026 $, pista débil (−1/−2 en cortos algo mejor). SCOUT: retroceso 40 de 43.
+  Tareas, una a una y medibles (no se ajusta nada mirando resultados):
+  1. HECHO 14/11: cartera sombra «sin IA» (arriba).
+  2. EVALUADOR: R «sin break-even» de cada operación, solo medición; decidir con 2–3 semanas de datos.
+  3. ESCÉPTICO v3: probabilidad de pérdida 0–100 en vez de PASA/ENTRA; medir calibración. Si en 2 semanas no supera
+     al azar, quitarlo.
+  4. SENTIMIENTO: llamarlo solo si NEWS encuentra catalizador, o quitarlo (~0,5 $/día menos).
+  5. NEWS: respuesta concreta (¿catalizador?, fecha, a favor/en contra) para poder medirlo.
+  6. SCOUT: no tocar el retroceso; estudiar donchian10 como segunda fuente cuando lleve semanas.
+  7. JEFE: v2 tal cual; no usar su confianza para el tamaño hasta ≥ 50 operaciones.
+  Ojo al juzgar: una sola semana y bajista; hace falta ver la mesa en semanas alcistas o laterales.
