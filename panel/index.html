@@ -944,8 +944,8 @@ function pintarPosiciones(e) {
 function pintarOperaciones(ops) {
   if (!ops.length) { $("operaciones").innerHTML = `<div class="vacio">Aún no se ha cerrado ninguna operación.</div>`; return; }
   const gan = ops.reduce((a, o) => a + Math.max(0, Number(o.resultado) || 0), 0), per = ops.reduce((a, o) => a + Math.min(0, Number(o.resultado) || 0), 0), neto = gan + per;
-  const balance = `<div class="bal"><span class="up">${signo(gan, 2, "")}</span> <span class="down">${signo(per, 2, "")}</span> = <b class="${clase(neto)}">${signo(neto, 2, " $")}</b></div>`;
-  $("operaciones").innerHTML = `<table><thead><tr><th>Cripto</th><th>Cartera</th><th>Abierta</th><th>Cerrada</th><th class="r">Entrada</th><th class="r">Salida</th><th class="r">Importe / garantía</th><th class="r" data-t="Resultado" title="Ganado en las positivas, perdido en las negativas y diferencia neta (clic para ordenar)"><span class="tit">Resultado</span>${balance}</th><th class="r">R</th><th>Motivo</th></tr></thead><tbody>` +
+  const balance = `<div class="bal"><b class="${clase(neto)}">${signo(neto, 2, " $")}</b></div>`;
+  $("operaciones").innerHTML = `<table><thead><tr><th>Cripto</th><th>Cartera</th><th>Abierta</th><th>Cerrada</th><th class="r">Entrada</th><th class="r">Salida</th><th class="r">Importe / garantía</th><th class="r" data-t="Resultado" title="Resultado neto de todas las operaciones cerradas (clic para ordenar)"><span class="tit">Resultado</span>${balance}</th><th class="r">R</th><th>Motivo</th></tr></thead><tbody>` +
     ops.map(o => `<tr><td><b>${cripto(o.simbolo)}</b></td><td>${o.cartera === "futuros" ? `Futuros x${num(o.apalancamiento, 0)} · ${o.lado}` : "Spot"}</td><td>${hora(o.entrada_t)}</td><td>${hora(o.salida_t)}</td>
       <td class="r mono">${precio(o.entrada)}</td><td class="r mono">${precio(o.salida)}</td><td class="r mono">${num(o.coste)}</td>
       <td class="r mono ${clase(o.resultado)}">${signo(o.resultado, 2, "")} <span class="peq">${signo(o.pct)}</span></td><td class="r mono ${clase(o.r)}">${signo(o.r, 2, "")}</td><td>${esc(o.motivo)}</td></tr>`).join("") + `</tbody></table>`;
