@@ -1145,35 +1145,89 @@ function pintarSombra(e) {
     or.map(o => `<tr><td><b>${cripto(o.simbolo)}</b> <span class="e ${o.lado === "corto" ? "no" : "si"}">${o.lado}</span></td><td>${o.cartera === "spot" ? "Spot" : "Futuros x5"}</td><td>${hora(o.entrada_t)}</td><td>${hora(o.salida_t)}</td>
       <td class="r mono">${precio(o.entrada)}</td><td class="r mono">${precio(o.salida)}</td><td class="r mono ${clase(o.resultado)}">${signo(o.resultado, 2, "")}</td><td class="r mono ${clase(o.r)}">${signo(o.r, 2, "")}</td><td>${esc(o.motivo)}</td></tr>`).join("") + `</tbody></table></div>`;
 }
+/* Lectura ligera de Supabase (14/11/2026, tras agotarse el pool de conexiones de 17:35 a 18:22):
+   cada 30 s solo se pide `estado.actualizado` (una fecha). Cambia una vez por reunión, al final del ciclo,
+   cuando el bot ya ha escrito todo lo demás. Solo entonces se piden los datos, y de cada tabla SOLO LO NUEVO:
+   chat por id, curva por fecha, operaciones por id (solo se insertan al cerrarse), propuestas nuevas por id
+   + resultado de las que seguían en seguimiento (el evaluador las actualiza). Con la pestaña oculta no se pide nada. */
+const MAX_OPS = 300, MAX_PROPS = 300, SEL_PROPS = "id,t,simbolo,lado,entrada,stop,rr,motivo_scout,news,sentimiento,esceptico,jefe,ejecutada,observacion,resultado,r";
+var datos = null, versionEstado = null, leyendo = false;
+const maxId = arr => arr.reduce((m, x) => Math.max(m, +x.id || 0), 0);
+const curvaNum = p => ({t: p.t, valor: +p.valor, btc: p.btc == null ? null : +p.btc, futuros: p.futuros == null ? null : +p.futuros});
+
+async function cargarTodo() {
+  const desde = new Date(Date.now() - 864e5);
+  const [estado, agentes, ops, props, cv, chat24] = await Promise.all([
+    q("estado?id=eq.1&select=datos,actualizado").then(r => r[0]),
+    q("agentes?select=*&order=orden"),
+    q(`operaciones?select=*&order=id.desc&limit=${MAX_OPS}`),
+    q(`propuestas?select=${SEL_PROPS}&order=id.desc&limit=${MAX_PROPS}`),
+    q("curva?select=t,valor,btc,futuros&order=t.asc&limit=5000"),
+    q(`chat?select=id,t,agente,mensaje,simbolo&t=gte.${desde.toISOString()}&order=id.desc&limit=3000`),
+  ]);
+  datos = {e: estado?.datos || {}, agentes, ops, props, curva: cv.map(curvaNum), chat24};
+  return estado?.actualizado ?? null;
+}
+
+async function cargarNuevo() {
+  const d = datos, ultT = d.curva.at(-1)?.t, pend = d.props.filter(p => !p.resultado).map(p => p.id);
+  const [estado, agentes, ops, props, resueltas, cv, chat] = await Promise.all([
+    q("estado?id=eq.1&select=datos,actualizado").then(r => r[0]),
+    q("agentes?select=*&order=orden"),
+    q(`operaciones?select=*&id=gt.${maxId(d.ops)}&order=id.desc&limit=${MAX_OPS}`),
+    q(`propuestas?select=${SEL_PROPS}&id=gt.${maxId(d.props)}&order=id.desc&limit=${MAX_PROPS}`),
+    pend.length ? q(`propuestas?select=id,resultado,r,ejecutada,observacion&id=gte.${Math.min(...pend)}&id=lte.${maxId(d.props)}&resultado=not.is.null`) : [],
+    ultT ? q(`curva?select=t,valor,btc,futuros&t=gte.${encodeURIComponent(ultT)}&order=t.asc`) : q("curva?select=t,valor,btc,futuros&order=t.asc&limit=5000"),
+    q(`chat?select=id,t,agente,mensaje,simbolo&id=gt.${maxId(d.chat24)}&order=id.desc&limit=3000`),
+  ]);
+  // todo leído bien: ahora se mezcla (si algo falla arriba, no se toca nada y se reintenta en 30 s)
+  const cambios = new Map(resueltas.map(x => [x.id, x]));
+  const viejas = d.props.map(p => cambios.has(p.id) ? {...p, ...cambios.get(p.id)} : p);
+  const nuevasT = new Set(cv.map(p => p.t)), desde = Date.now() - 864e5;
+  datos = {
+    e: estado?.datos || {}, agentes,
+    ops: [...ops, ...d.ops].slice(0, MAX_OPS),
+    props: [...props, ...viejas].slice(0, MAX_PROPS),
+    curva: [...d.curva.filter(p => !nuevasT.has(p.t)), ...cv.map(curvaNum)],
+    chat24: [...chat, ...d.chat24].filter(m => new Date(m.t) >= desde),
+  };
+  return estado?.actualizado ?? null;
+}
+
+function pintarTodo(nuevos) {
+  const {e, agentes, ops, props, chat24} = datos;
+  curva = datos.curva;
+  const hoy = deHoy(chat24), ev24 = clasificar(chat24), evHoy = deHoy(ev24);
+  const elegidos = elegirMercados(evHoy), cambian = elegidos.map(m => m.s).join() !== mercados.map(m => m.s).join();
+  mercados = elegidos.map(m => ({...(mercados.find(x => x.s === m.s) || {}), ...m}));
+  cache = {...cache, estado: e, hoy, agentes, evHoy, ev24, chat24};
+  pintarCabecera(e, evHoy); pintarDia(); pintarAgentes(agentes, hoy); pintarCentro(evHoy, e); pintarPuerta(evHoy, e);
+  pintarGrafica(); pintarValores(); pintarCubos(evHoy); pintarRegistro();
+  pintarReparto(e); pintarRiesgo(ops); pintarPosiciones(e); pintarAbiertas(e); pintarAporte(props); pintarOperaciones(ops); pintarPropuestas(props); pintarD10(e); pintarSombra(e);
+  if (cache.recap) pintarRecap();
+  if (cambian) cargarMercados(); else pintarMercados();
+  return nuevos ? cargarChat(false) : null;
+}
+
 async function refrescar() {
+  if (leyendo || document.hidden) return;
+  leyendo = true;
   try {
-    const desde = new Date(Date.now() - 864e5);
-    const [estado, agentes, ops, props, cv, chat24] = await Promise.all([
-      q("estado?id=eq.1&select=*").then(r => r[0]),
-      q("agentes?select=*&order=orden"),
-      q("operaciones?select=*&order=id.desc&limit=300"),
-      q("propuestas?select=id,t,simbolo,lado,entrada,stop,rr,motivo_scout,news,sentimiento,esceptico,jefe,ejecutada,observacion,resultado,r&order=id.desc&limit=300"),
-      q("curva?select=t,valor,btc,futuros&order=t.asc&limit=5000"),
-      q(`chat?select=t,agente,mensaje,simbolo&t=gte.${desde.toISOString()}&order=id.desc&limit=3000`),
-    ]);
-    const e = estado?.datos || {};
-    curva = cv.map(p => ({t: p.t, valor: +p.valor, btc: p.btc == null ? null : +p.btc, futuros: p.futuros == null ? null : +p.futuros}));
-    const hoy = deHoy(chat24), ev24 = clasificar(chat24), evHoy = deHoy(ev24);
-    const nuevos = elegirMercados(evHoy), cambian = nuevos.map(m => m.s).join() !== mercados.map(m => m.s).join();
-    mercados = nuevos.map(m => ({...(mercados.find(x => x.s === m.s) || {}), ...m}));
-    cache = {...cache, estado: e, hoy, agentes, evHoy, ev24, chat24};
-    pintarCabecera(e, evHoy); pintarDia(); pintarAgentes(agentes, hoy); pintarCentro(evHoy, e); pintarPuerta(evHoy, e);
-    pintarGrafica(); pintarValores(); pintarCubos(evHoy); pintarRegistro();
-    pintarReparto(e); pintarRiesgo(ops); pintarPosiciones(e); pintarAbiertas(e); pintarAporte(props); pintarOperaciones(ops); pintarPropuestas(props); pintarD10(e); pintarSombra(e);
-    if (cache.recap) pintarRecap();
-    if (cambian) cargarMercados(); else pintarMercados();
-    await cargarChat(false);
+    let nuevos = false;
+    if (!datos) { versionEstado = await cargarTodo(); nuevos = true; }
+    else {
+      const v = (await q("estado?id=eq.1&select=actualizado"))[0]?.actualizado ?? null;
+      if (v !== versionEstado) { versionEstado = await cargarNuevo(); nuevos = true; }
+    }
+    // sin datos nuevos se repinta igual desde memoria (los «hace N min» y el día siguen avanzando)
+    await pintarTodo(nuevos);
     $("error").style.display = "none";
   } catch (err) {
     $("error").textContent = `No se pudieron leer los datos de la mesa: ${err.message}. Se reintenta en 30 segundos.`;
     $("error").style.display = "block";
-  }
+  } finally { leyendo = false; }
 }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refrescar(); });
 pintarFiltros(); refrescar(); setInterval(refrescar, 30000); setInterval(cargarMercados, 60000); setInterval(pintarDia, 20000);
 </script>
 <script src="ordenar.js"></script>

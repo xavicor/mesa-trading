@@ -9,7 +9,8 @@ Propietario: Curti. Todo en español (código, mensajes, documentación).
 - **Supabase** (proyecto `mesa-trading`, `https://kjnsxmhjupvywhxmcutt.supabase.co`, org "App Taller") guarda todo.
   Esquema en `supabase/esquema.sql`. Lectura pública (clave *publishable*), escritura solo con la clave secreta.
 - **Vercel** sirve el panel estático `panel/index.html` (cuenta `curti`, proyecto `mesa-trading`):
-  **https://mesa-trading-six.vercel.app** (cada push a `main` lo redespliega). Lee Supabase cada 30 s.
+  **https://mesa-trading-six.vercel.app** (cada push a `main` lo redespliega). Cada 30 s solo pregunta `estado.actualizado`; pide datos (solo lo nuevo)
+  cuando cambia. Ver «Panel ligero» en Límites conocidos.
 - **IA**: xAI/Grok (Responses API, herramientas `web_search` y `x_search`). Sin clave o sin presupuesto → "modo reglas".
   Tope `PRESUPUESTO_IA_USD` = 9 $ (09/11: el día 1 gastó 1,19 $ con 8 debates; Curti recarga ~4 $ en xAI antes del
   jueves 12/11). Si el saldo de xAI se acaba antes, cada agente cae a reglas y lo dice en el chat.
@@ -180,6 +181,26 @@ ESCÉPTICO, JEFE (IA) → RIESGO dimensiona/veta → EJECUCIÓN compra. Máx. 2 
   (EJECUCIÓN revisa vela a vela lo que pasó), pero con dinero real los stops deben ser órdenes en el exchange.
 - Para dinero real, GitHub Actions no sirve: sus servidores están en EE. UU. y Binance.com los bloquea (451).
   Haría falta un servidor en Europa, clave de Binance solo de trading (sin retiradas) y con IP fija autorizada.
+
+- **Panel ligero (14/11/2026)**. De 17:35 a 18:22 Madrid la API de Supabase se quedó sin conexiones
+  (`PGRST003 Timed out acquiring connection from connection pool`; PostgREST tiene un pool de **10 conexiones**) y
+  dejaron de funcionar el panel y el bot; se arregló reiniciando el proyecto. Registros: 10 min antes (17:26) PostgREST
+  ya se reconectó por `PGRST001 another command is already in progress`; el tráfico no subió antes del fallo (~70
+  peticiones/5 min), pero había varias pestañas del panel abiertas (lotes cada ~10 s) y cada una lanzaba 6 consultas
+  grandes a la vez cada 30 s (chat de 24 h hasta 3.000 filas, curva entera, 300 propuestas, 300 operaciones, estado).
+  Ahora (`refrescar` en `panel/index.html`):
+  - Cada 30 s una sola consulta mínima: `estado?select=actualizado`. Esa fecha solo cambia con el último
+    `guardar_estado` de `ciclo.py`, cuando el bot ya ha escrito chat, curva, operaciones y propuestas.
+  - Si cambia, `cargarNuevo` pide solo lo nuevo: chat `id=gt.<último>`, curva `t=gte.<último>` (upsert por t),
+    operaciones `id=gt.` (solo se insertan al cerrarse), propuestas `id=gt.` + `resultado/r` de las que seguían en
+    seguimiento (las PATCHea el evaluador; `cerrada` es la hora del cierre simulado, no de la escritura, por eso no
+    sirve para filtrar). Se mezcla en memoria (`datos`) y se poda el chat a 24 h. Si una consulta falla, no se toca
+    nada y se reintenta. Sin cambios se repinta desde memoria (los «hace N min» siguen avanzando).
+  - Con la pestaña oculta no pide nada; al volver, refresca al momento.
+  - Carga completa (`cargarTodo`) solo al abrir la página. **Si el bot empieza a escribir algo DESPUÉS del último
+    `guardar_estado`, o a modificar filas viejas de otra forma, hay que tenerlo en cuenta aquí.**
+  - Prueba (14/11, Playwright contra Supabase real): pulso sin cambios = 1 petición; reunión nueva = 8 peticiones
+    pequeñas; el resultado incremental es idéntico a una carga completa (operaciones, propuestas, curva y chat).
 
 ## Secretos (GitHub → Settings → Secrets → Actions)
 `SUPABASE_SECRET_KEY`, `XAI_API_KEY`, `CALLMEBOT_TELEFONO` (+34…), `CALLMEBOT_APIKEY`
